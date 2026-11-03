@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { updateSW } from "./pwa";
 import { Capture } from "./Capture";
 import { Today } from "./Today";
 import { Plan } from "./Plan";
@@ -14,9 +15,21 @@ const TABS: { id: Tab; label: string }[] = [
 export default function App() {
   const [tab, setTab] = useState<Tab>("today");
   const [planDate, setPlanDate] = useState<string | null>(null);
+  const [update, setUpdate] = useState(false);
+  useEffect(() => {
+    const on = () => setUpdate(true);
+    window.addEventListener("lifeos-update", on);
+    return () => window.removeEventListener("lifeos-update", on);
+  }, []);
 
   return (
     <main>
+      {update && (
+        <div className="banner">
+          <p>A new version is ready.</p>
+          <button onClick={() => void updateSW(true)}>Reload</button>
+        </div>
+      )}
       <h1>LifeOS</h1>
       <Capture />
 
