@@ -5,3 +5,5 @@ export * from "./completion";
 export * from "./history";
 export * from "./capture";
 export * from "./recurrence";
+export * from "./hlc";
+export * from "./events";

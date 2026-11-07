@@ -1,9 +1,12 @@
-import { Dexie, type EntityTable } from "dexie";
+import { Dexie, type EntityTable, type Table } from "dexie";
 import type {
-  Item, Recurrence, Completion, Project, Goal, JournalEntry,
+  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent,
 } from "@lifeos/core";
 
 export type Setting = { key: string; value: unknown };
+
+/** When each field of one record was last changed. key = "items:<id>". */
+export type ClockRow = { key: string; clocks: Record<string, string> };
 
 export type LifeOSDB = Dexie & {
   items: EntityTable<Item, "id">;
@@ -13,6 +16,8 @@ export type LifeOSDB = Dexie & {
   goals: EntityTable<Goal, "id">;
   journal: EntityTable<JournalEntry, "id">;
   settings: EntityTable<Setting, "key">;
+  clocks: EntityTable<ClockRow, "key">;
+  events: Table<SyncEvent, [string, number]>; // this device's own change log
 };
 
 export function openDatabase(name = "lifeos"): LifeOSDB {
@@ -27,6 +32,12 @@ export function openDatabase(name = "lifeos"): LifeOSDB {
     goals: "id, status",
     journal: "id, date",
     settings: "key",
+  });
+
+  // Version 2 adds the sync tables. Existing data is kept, and Dexie upgrades it on next open.
+  db.version(2).stores({
+    events: "[device+seq], device",
+    clocks: "key",
   });
 
   return db;
