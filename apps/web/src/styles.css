@@ -131,3 +131,7 @@ input[type="text"], input:not([type]), input[type="time"], input[type="date"], s
 
 .day-list { margin-top: 4px; }
 .day-list .log-entry { background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; margin: 0; }
+
+.capture-buttons { display: flex; gap: 8px; }
+button.secondary { background: var(--line); }
+.inbox .actions { flex-wrap: wrap; }

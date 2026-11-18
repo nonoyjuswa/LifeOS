@@ -93,7 +93,7 @@ export function History() {
         <p className="empty">Nothing was ticked off this day.</p>
       ) : (
         <ul className="list day-list">
-          {entries.map((e) => (
+          {[...entries].reverse().map((e) => (
             <li key={`${e.kind}:${e.id}`} className="log-entry">
               <span className="when">{clock(e.completedAt)}</span>
               <span>

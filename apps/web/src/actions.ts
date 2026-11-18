@@ -1,7 +1,8 @@
 import {
   completeItem, uncompleteItem, completeRecurrence, uncompleteRecurrence, completionId,
   scheduleItem, sendToBacklog, dropItem, setItemTime, moveWithin, arrangeDay,
-  createRecurrence, deleteRecurrence,
+  createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
+  DEFAULT_DAY_STARTS_AT,
   type Item, type Recurrence, type ISODate, type NewRecurrence,
 } from "@lifeos/core";
 import { store } from "./store";
@@ -37,3 +38,10 @@ export const addRecurrence = (input: NewRecurrence, today: ISODate) =>
   store.put("recurrences", createRecurrence(input, today, now()));
 export const removeRecurrence = (rec: Recurrence) =>
   store.put("recurrences", deleteRecurrence(rec, now()));
+
+// ---- Logging something already done ----
+export async function logDone(text: string) {
+  const dayStart = await store.getSetting("dayStartsAt", DEFAULT_DAY_STARTS_AT);
+  const on = logicalDate(toLocalWallClock(new Date()), dayStart);
+  await store.put("items", createDoneItem(text, "quick", now(), on));
+}

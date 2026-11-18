@@ -1,21 +1,11 @@
-import {
-  addDays, dropItem, scheduleItem, logicalDate, toLocalWallClock,
-  DEFAULT_DAY_STARTS_AT, type Item,
-} from "@lifeos/core";
-import { db, store } from "./store";
+import { addDays, type Item } from "@lifeos/core";
+import { db } from "./store";
 import { useLive } from "./useLive";
-
-async function planForTomorrow(item: Item) {
-  const dayStart = await store.getSetting("dayStartsAt", DEFAULT_DAY_STARTS_AT);
-  const today = logicalDate(toLocalWallClock(new Date()), dayStart);
-  await store.put("items", scheduleItem(item, addDays(today, 1), new Date().toISOString()));
-}
-
-async function drop(item: Item) {
-  await store.put("items", dropItem(item, new Date().toISOString()));
-}
+import { useToday } from "./useToday";
+import { planItem, checkItem, drop } from "./actions";
 
 export function Inbox() {
+  const today = useToday();
   const items = useLive(async () => {
     const rows = await db.items
       .where("status").equals("inbox")
@@ -36,7 +26,9 @@ export function Inbox() {
               {new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
             </div>
             <div className="actions">
-              <button onClick={() => void planForTomorrow(item)}>Tomorrow</button>
+              <button onClick={() => void planItem(item, today)}>Today</button>
+              <button onClick={() => void planItem(item, addDays(today, 1))}>Tomorrow</button>
+              <button onClick={() => void checkItem(item, today)}>Already done</button>
               <button className="danger" onClick={() => void drop(item)}>Drop</button>
             </div>
           </li>
