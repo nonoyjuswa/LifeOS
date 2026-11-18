@@ -104,3 +104,11 @@ input[type="text"], input:not([type]), input[type="time"], input[type="date"], s
 .chip { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px; font-size: 0.85rem; }
 .chip.on { background: var(--accent); border-color: var(--accent); }
 .error { color: var(--danger); margin: 0; font-size: 0.85rem; }
+
+.summary { color: var(--muted); margin: 4px 0 0; }
+.log-day { margin-top: 20px; }
+.log-entry {
+  display: flex; gap: 12px; padding: 10px 12px; margin-bottom: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+.log-entry .when { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5em; }
