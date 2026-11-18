@@ -112,3 +112,22 @@ input[type="text"], input:not([type]), input[type="time"], input[type="date"], s
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 .log-entry .when { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5em; }
+
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+.cal-head button { background: var(--line); padding: 6px 14px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 4px 0; }
+.cal-day {
+  aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+.cal-day:disabled { opacity: 0.3; }
+.cal-day .c { font-size: 0.65rem; opacity: 0.8; }
+.cal-day.l1 { background: #0e4429; }
+.cal-day.l2 { background: #006d32; }
+.cal-day.l3 { background: #26a641; }
+.cal-day.today { outline: 2px solid #22d3ee; outline-offset: -2px; }
+.cal-day.sel { border: 2px solid var(--text); }
+
+.day-list { margin-top: 4px; }
+.day-list .log-entry { background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; margin: 0; }
