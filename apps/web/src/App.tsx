@@ -5,13 +5,15 @@ import { Today } from "./Today";
 import { Plan } from "./Plan";
 import { Inbox } from "./Inbox";
 import { History } from "./History";
+import { Backup } from "./Backup";
 
-type Tab = "today" | "plan" | "inbox" | "history";
+type Tab = "today" | "plan" | "inbox" | "history" | "backup";
 const TABS: { id: Tab; label: string }[] = [
   { id: "today", label: "Today" },
   { id: "plan", label: "Plan" },
   { id: "inbox", label: "Inbox" },
   { id: "history", label: "History" },
+  { id: "backup", label: "Backup" },
 ];
 
 export default function App() {
@@ -56,6 +58,7 @@ export default function App() {
       {tab === "plan" && <Plan date={planDate} setDate={setPlanDate} />}
       {tab === "inbox" && <Inbox />}
       {tab === "history" && <History />}
+      {tab === "backup" && <Backup />}
     </main>
   );
 }

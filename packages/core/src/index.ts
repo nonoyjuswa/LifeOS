@@ -7,3 +7,4 @@ export * from "./capture";
 export * from "./recurrence";
 export * from "./hlc";
 export * from "./events";
+export * from "./backup";
