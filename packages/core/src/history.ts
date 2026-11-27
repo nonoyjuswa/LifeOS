@@ -123,7 +123,7 @@ export type LogEntry = {
   id: string;
   text: string;
   completedAt: Timestamp;
-  category?: Recurrence["category"];
+  areaId?: string;
   projectId?: string;
 };
 
@@ -155,6 +155,7 @@ export function getDailyLog({ items, recurrences, completions, from, to }: LogIn
       text: item.text,
       completedAt: item.completedAt,
       projectId: item.projectId,
+      areaId: item.areaId,
     });
   }
 
@@ -168,7 +169,7 @@ export function getDailyLog({ items, recurrences, completions, from, to }: LogIn
       id: rec.id,
       text: rec.text,
       completedAt: c.completedAt,
-      category: rec.category,
+      areaId: rec.areaId,
       projectId: rec.projectId,
     });
   }

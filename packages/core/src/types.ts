@@ -22,6 +22,7 @@ export type Item = Base & {
   projectId?: string;
   completedAt?: Timestamp;
   completedOn?: ISODate;
+  areaId?: string;
 };
 
 export type Schedule = {
@@ -32,6 +33,8 @@ export type Schedule = {
 
 export type Recurrence = Base & {
   text: string;
+  areaId?: string;
+  /** Old fixed categories. Converted to areas on startup; kept only so old data still loads. */
   category?: "Health" | "Skills" | "Money";
   schedules: Schedule[];
   startDate: ISODate;
@@ -65,4 +68,11 @@ export type JournalEntry = Base & {
   date: ISODate;
   time: ISOTime;
   text: string;
+};
+
+export type Area = Base & {
+  name: string;
+  color: string;      // "#58a6ff"
+  sortOrder: number;
+  archived: boolean;
 };

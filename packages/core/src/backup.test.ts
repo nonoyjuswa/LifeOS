@@ -12,7 +12,7 @@ function item(id: string, over: Partial<Item> = {}): Item {
 }
 
 const empty = (): BackupData => ({
-  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [],
+  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [],
 });
 
 describe("parseBackup", () => {

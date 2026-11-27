@@ -1,6 +1,6 @@
 import { Dexie, type EntityTable, type Table } from "dexie";
 import type {
-  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent,
+  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent, Area,
 } from "@lifeos/core";
 
 export type Setting = { key: string; value: unknown };
@@ -18,6 +18,7 @@ export type LifeOSDB = Dexie & {
   settings: EntityTable<Setting, "key">;
   clocks: EntityTable<ClockRow, "key">;
   events: Table<SyncEvent, [string, number]>; // this device's own change log
+  areas: EntityTable<Area, "id">;
 };
 
 export function openDatabase(name = "lifeos"): LifeOSDB {
@@ -38,6 +39,11 @@ export function openDatabase(name = "lifeos"): LifeOSDB {
   db.version(2).stores({
     events: "[device+seq], device",
     clocks: "key",
+  });
+
+  // Version 3 adds areas. Existing data is untouched.
+  db.version(3).stores({
+    areas: "id",
   });
 
   return db;

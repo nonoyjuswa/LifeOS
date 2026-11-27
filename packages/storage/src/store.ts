@@ -3,7 +3,7 @@ import {
   createItem, diffRecord, applyEvent, pendingEvents, advanceCursors, HybridClock,
   type Item, type Recurrence, type Completion,
   type Project, type Goal, type JournalEntry,
-  type SyncEvent, type Cursors,
+  type SyncEvent, type Cursors, type Area, planCategoryMigration,
 } from "@lifeos/core";
 import type { LifeOSDB } from "./db";
 
@@ -14,12 +14,13 @@ type Records = {
   projects: Project;
   goals: Goal;
   journal: JournalEntry;
+  areas: Area;
 };
 export type TableName = keyof Records;
 
 export type Snapshot = { [K in TableName]: Records[K][] };
 
-const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal"];
+const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal", "areas"];
 const isTable = (name: string): name is TableName => (TABLES as string[]).includes(name);
 
 type Rec = Record<string, unknown>;
@@ -76,10 +77,8 @@ export class Store {
   /** Everything, in one read. Fine at personal scale, and it feeds the core's pure functions directly. */
   async snapshot(): Promise<Snapshot> {
     return this.db.transaction("r", TABLES.map((t) => this.db[t]), async () => {
-      const [items, recurrences, completions, projects, goals, journal] = await Promise.all(
-        TABLES.map((t) => this.db[t].toArray())
-      );
-      return { items, recurrences, completions, projects, goals, journal } as Snapshot;
+      const lists = await Promise.all(TABLES.map((t) => this.db[t].toArray()));
+      return Object.fromEntries(TABLES.map((t, i) => [t, lists[i]])) as Snapshot;
     });
   }
 
@@ -196,6 +195,15 @@ export class Store {
       });
     }
     return count;
+  }
+
+  /** Turns the old Health/Skills/Money categories into areas. Safe to run on every start. */
+  async migrateCategories(): Promise<number> {
+    const snap = await this.snapshot();
+    const plan = planCategoryMigration(snap.recurrences, snap.areas, this.clock());
+    await this.putMany("areas", plan.areas);
+    await this.putMany("recurrences", plan.recurrences);
+    return plan.recurrences.length;
   }
 
   // ---- Capture ----

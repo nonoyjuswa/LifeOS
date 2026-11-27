@@ -138,7 +138,7 @@ export function Plan({
         </ul>
       </div>
 
-      <Repeating recurrences={snap.recurrences} today={today} />
+      <Repeating recurrences={snap.recurrences} areas={snap.areas} today={today} />
     </section>
   );
 }

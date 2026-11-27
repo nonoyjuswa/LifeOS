@@ -9,10 +9,11 @@ const now = "2026-10-29T20:00:00Z";
 describe("createRecurrence", () => {
   it("builds a rule that starts today", () => {
     const rec = createRecurrence(
-      { text: " Gym ", daysOfWeek: [5, 1, 3, 1], time: "18:00", category: "Health" },
+      { text: " Gym ", daysOfWeek: [5, 1, 3, 1], time: "18:00", areaId: "area-1"  },
       "2026-10-29", now, "gym"
     );
     expect(rec.text).toBe("Gym");
+    expect(rec.areaId).toBe("area-1");
     expect(rec.schedules).toEqual([
       { effectiveFrom: "2026-10-29", daysOfWeek: [1, 3, 5], time: "18:00" },
     ]);

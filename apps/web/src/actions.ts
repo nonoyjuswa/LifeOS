@@ -2,7 +2,7 @@ import {
   completeItem, uncompleteItem, completeRecurrence, uncompleteRecurrence, completionId,
   scheduleItem, sendToBacklog, dropItem, setItemTime, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
-  DEFAULT_DAY_STARTS_AT,
+  DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
   type Item, type Recurrence, type ISODate, type NewRecurrence,
 } from "@lifeos/core";
 import { store } from "./store";
@@ -45,3 +45,15 @@ export async function logDone(text: string) {
   const on = logicalDate(toLocalWallClock(new Date()), dayStart);
   await store.put("items", createDoneItem(text, "quick", now(), on));
 }
+
+// ---- Areas ----
+export const newArea = (name: string, color: string, areas: Area[]) =>
+  store.put("areas", createArea(name, color, areas, now()));
+export const editAreaName = (area: Area, name: string, areas: Area[]) =>
+  store.put("areas", renameArea(area, name, areas, now()));
+export const editAreaColor = (area: Area, color: string) =>
+  store.put("areas", recolorArea(area, color, now()));
+export const hideArea = (area: Area) => store.put("areas", archiveArea(area, now()));
+export const showArea = (area: Area) => store.put("areas", restoreArea(area, now()));
+export const shiftArea = (active: Area[], index: number, delta: -1 | 1) =>
+  store.putMany("areas", reorderAreas(active, index, delta, now()));

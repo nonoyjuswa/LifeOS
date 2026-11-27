@@ -4,7 +4,7 @@ export type NewRecurrence = {
   text: string;
   daysOfWeek: number[]; // 0=Sun ... 6=Sat
   time?: ISOTime;
-  category?: Recurrence["category"];
+  areaId?: string;
 };
 
 export function createRecurrence(
@@ -20,7 +20,7 @@ export function createRecurrence(
   return {
     id,
     text,
-    category: input.category,
+    areaId: input.areaId,
     schedules: [{ effectiveFrom: today, daysOfWeek: days, time: input.time }],
     startDate: today,
     paused: false,

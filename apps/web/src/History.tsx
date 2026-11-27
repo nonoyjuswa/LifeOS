@@ -2,6 +2,7 @@ import { useState } from "react";
 import { addDays, dayOfWeek, getDailyLog, type LogDay } from "@lifeos/core";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
+import { AreaTag } from "./AreaTag";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -30,6 +31,7 @@ export function History() {
   const [month, setMonth] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   if (!snap) return <p className="empty">Loading…</p>;
+  const areaOf = new Map(snap.areas.map((a) => [a.id, a]));
 
   const thisMonth = monthStart(today);
   const shown = month ?? thisMonth;
@@ -99,7 +101,7 @@ export function History() {
               <span>
                 {e.text}
                 {e.kind === "recurrence" && <span className="tag">repeats</span>}
-                {e.category && <span className="tag">{e.category}</span>}
+                {e.areaId && areaOf.get(e.areaId) && <AreaTag area={areaOf.get(e.areaId)!} />}
               </span>
             </li>
           ))}
