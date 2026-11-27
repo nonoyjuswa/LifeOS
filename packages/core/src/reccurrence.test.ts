@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { createRecurrence, deleteRecurrence } from "./recurrence";
 import { getToday, recurrenceAppliesOn } from "./today";
-import { setItemTime, moveWithin } from "./planning";
+import { setItemTime, setItemArea, scheduleItem, dropItem, moveWithin } from "./planning";
+import { completeItem } from "./completion";
 import type { Item } from "./types";
 
 const now = "2026-10-29T20:00:00Z";
@@ -50,6 +51,30 @@ describe("planning helpers", () => {
     const timed = setItemTime(base, "08:00", now);
     expect(timed.scheduledTime).toBe("08:00");
     expect(setItemTime(timed, undefined, now).scheduledTime).toBeUndefined();
+  });
+
+  it("sets an area and updates updatedAt", () => {
+    const updatedAt = "2026-10-30T20:00:00Z";
+    const updated = setItemArea(base, "area-1", updatedAt);
+    expect(updated.areaId).toBe("area-1");
+    expect(updated.updatedAt).toBe(updatedAt);
+  });
+
+  it("clears an area", () => {
+    expect(setItemArea({ ...base, areaId: "area-1" }, undefined, now).areaId).toBeUndefined();
+  });
+
+  it("does not modify the original when setting an area", () => {
+    const original = { ...base };
+    setItemArea(base, "area-1", now);
+    expect(base).toEqual(original);
+  });
+
+  it("preserves the area when scheduling, completing, or dropping an item", () => {
+    const filed = { ...base, areaId: "area-1" };
+    expect(scheduleItem(filed, "2026-10-31", now).areaId).toBe("area-1");
+    expect(completeItem(filed, now, "2026-10-30").areaId).toBe("area-1");
+    expect(dropItem(filed, now).areaId).toBe("area-1");
   });
 
   it("moves entries and stops at the edges", () => {

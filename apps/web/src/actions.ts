@@ -1,6 +1,6 @@
 import {
   completeItem, uncompleteItem, completeRecurrence, uncompleteRecurrence, completionId,
-  scheduleItem, sendToBacklog, dropItem, setItemTime, moveWithin, arrangeDay,
+  scheduleItem, sendToBacklog, dropItem, setItemTime, setItemArea, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
   type Item, type Recurrence, type ISODate, type NewRecurrence,
@@ -22,6 +22,8 @@ export const drop = (item: Item) =>
   store.put("items", dropItem(item, now()));
 export const changeTime = (item: Item, time: string) =>
   store.put("items", setItemTime(item, time || undefined, now()));
+export const changeArea = (item: Item, areaId: string) =>
+  store.put("items", setItemArea(item, areaId || undefined, now()));
 export const reorder = (list: Item[], index: number, delta: -1 | 1) =>
   store.putMany("items", arrangeDay(moveWithin(list, index, delta), now()));
 

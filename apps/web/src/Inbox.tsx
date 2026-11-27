@@ -2,10 +2,13 @@ import { addDays, type Item } from "@lifeos/core";
 import { db } from "./store";
 import { useLive } from "./useLive";
 import { useToday } from "./useToday";
+import { useSnapshot } from "./useSnapshot";
+import { AreaPicker } from "./AreaPicker";
 import { planItem, checkItem, drop } from "./actions";
 
 export function Inbox() {
   const today = useToday();
+  const areas = useSnapshot()?.areas ?? [];
   const items = useLive(async () => {
     const rows = await db.items
       .where("status").equals("inbox")
@@ -26,6 +29,7 @@ export function Inbox() {
               {new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
             </div>
             <div className="actions">
+              <AreaPicker item={item} areas={areas} />
               <button onClick={() => void planItem(item, today)}>Today</button>
               <button onClick={() => void planItem(item, addDays(today, 1))}>Tomorrow</button>
               <button onClick={() => void checkItem(item, today)}>Already done</button>

@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
-import { addDays, getPlan, scheduleOn, type Item } from "@lifeos/core";
+import { addDays, getPlan, scheduleOn, type Area, type Item } from "@lifeos/core";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { Repeating } from "./Repeating";
+import { AreaPicker } from "./AreaPicker";
 import { planItem, toBacklog, drop, changeTime, reorder } from "./actions";
 
-function Card({ item, children }: { item: Item; children: ReactNode }) {
+function Card({ item, areas, children }: { item: Item; areas: Area[]; children: ReactNode }) {
   return (
     <li className="card">
       <div className="text">{item.text}</div>
-      <div className="actions">{children}</div>
+      <div className="actions">
+        <AreaPicker item={item} areas={areas} />
+        {children}
+      </div>
     </li>
   );
 }
@@ -51,7 +55,7 @@ export function Plan({
           <h3>Didn't get to these <span className="count">{plan.leftovers.length}</span></h3>
           <ul className="list">
             {plan.leftovers.map((item) => (
-              <Card key={item.id} item={item}>
+              <Card key={item.id} item={item} areas={snap.areas}>
                 <button onClick={() => void planItem(item, planDate)}>Move to {label}</button>
                 <button onClick={() => void toBacklog(item)}>Backlog</button>
                 <button className="danger" onClick={() => void drop(item)}>Drop</button>
@@ -76,14 +80,14 @@ export function Plan({
           ))}
 
           {plan.fixed.due.map((item) => (
-            <Card key={item.id} item={item}>
+            <Card key={item.id} item={item} areas={snap.areas}>
               <span className="tag warn">due</span>
               <button onClick={() => void planItem(item, planDate)}>Plan it</button>
             </Card>
           ))}
 
           {timed.map((item) => (
-            <Card key={item.id} item={item}>
+            <Card key={item.id} item={item} areas={snap.areas}>
               <input
                 type="time"
                 value={item.scheduledTime ?? ""}
@@ -94,7 +98,7 @@ export function Plan({
           ))}
 
           {untimed.map((item, index) => (
-            <Card key={item.id} item={item}>
+            <Card key={item.id} item={item} areas={snap.areas}>
               <input
                 type="time"
                 value=""
@@ -117,7 +121,7 @@ export function Plan({
         <h4>Inbox <span className="count">{plan.inbox.length}</span></h4>
         <ul className="list">
           {plan.inbox.map((item) => (
-            <Card key={item.id} item={item}>
+            <Card key={item.id} item={item} areas={snap.areas}>
               <button onClick={() => void planItem(item, planDate)}>Add to {label}</button>
               <button onClick={() => void toBacklog(item)}>Backlog</button>
               <button className="danger" onClick={() => void drop(item)}>Drop</button>
@@ -129,7 +133,7 @@ export function Plan({
         <h4>Backlog <span className="count">{plan.backlog.length}</span></h4>
         <ul className="list">
           {plan.backlog.map((item) => (
-            <Card key={item.id} item={item}>
+            <Card key={item.id} item={item} areas={snap.areas}>
               <button onClick={() => void planItem(item, planDate)}>Add to {label}</button>
               <button className="danger" onClick={() => void drop(item)}>Drop</button>
             </Card>

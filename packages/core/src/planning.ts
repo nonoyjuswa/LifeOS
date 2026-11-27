@@ -116,6 +116,11 @@ export function setItemTime(item: Item, time: ISOTime | undefined, now: Timestam
   return touch(item, now, { scheduledTime: time });
 }
 
+/** Set or clear the area of an item. */
+export function setItemArea(item: Item, areaId: string | undefined, now: Timestamp): Item {
+  return touch(item, now, { areaId });
+}
+
 /** Moves one entry up (-1) or down (+1). Returns the same list if it can't move. */
 export function moveWithin<T>(list: T[], index: number, delta: -1 | 1): T[] {
   const target = index + delta;
