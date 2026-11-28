@@ -3,8 +3,18 @@ import { addDays } from "./history";
 import { moveWithin } from "./planning";
 
 export const OVERVIEW_DONE_DAYS = 7;
+export const BOX_LIMIT = 6;
 
 export type AreaBox = { area: Area; items: Item[]; open: number; done: number };
+
+export function splitBoxItems(items: Item[], today: ISODate): { visible: Item[]; folded: Item[] } {
+  const isEarlierDone = (item: Item) =>
+    item.status === "done" && !!item.completedOn && item.completedOn < today;
+  return {
+    visible: items.filter((item) => !isEarlierDone(item)),
+    folded: items.filter(isEarlierDone),
+  };
+}
 
 export const AREA_COLORS = [
   "#58a6ff", "#39d353", "#d2a8ff", "#f0883e", "#f778ba", "#e3b341", "#22d3ee", "#8b949e",

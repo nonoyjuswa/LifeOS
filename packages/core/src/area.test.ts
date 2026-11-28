@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
-  activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview,
+  activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
 } from "./area";
 import type { Area, Item, Recurrence } from "./types";
 
@@ -103,6 +103,44 @@ describe("getAreaOverview", () => {
     });
     expect(overview.map((box) => box.area.id)).toEqual(["active"]);
     expect(overview[0]!.items.map((item) => item.id)).toEqual(["visible"]);
+  });
+});
+
+describe("splitBoxItems", () => {
+  const today = "2026-10-29";
+
+  it("keeps an item completed today visible", () => {
+    const item = task("today", { status: "done", completedOn: today });
+    expect(splitBoxItems([item], today)).toEqual({ visible: [item], folded: [] });
+  });
+
+  it("folds a done item completed on an earlier day", () => {
+    const item = task("earlier", { status: "done", completedOn: "2026-10-28" });
+    expect(splitBoxItems([item], today)).toEqual({ visible: [], folded: [item] });
+  });
+
+  it("keeps open and inbox items visible", () => {
+    const open = task("open");
+    const inbox = task("inbox", { status: "inbox" });
+    expect(splitBoxItems([open, inbox], today)).toEqual({ visible: [open, inbox], folded: [] });
+  });
+
+  it("preserves the input order in both lists", () => {
+    const items = [
+      task("done-early", { status: "done", completedOn: "2026-10-28" }),
+      task("open"),
+      task("done-today", { status: "done", completedOn: today }),
+      task("inbox", { status: "inbox" }),
+      task("done-yesterday", { status: "done", completedOn: "2026-10-27" }),
+    ];
+    expect(splitBoxItems(items, today)).toEqual({
+      visible: [items[1], items[2], items[3]],
+      folded: [items[0], items[4]],
+    });
+  });
+
+  it("returns two empty lists for empty input", () => {
+    expect(splitBoxItems([], today)).toEqual({ visible: [], folded: [] });
   });
 });
 

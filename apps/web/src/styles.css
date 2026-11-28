@@ -155,3 +155,5 @@ button.secondary { background: var(--line); }
 .box-row input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .box-row.done span { text-decoration: line-through; color: var(--muted); }
 .box .empty { padding: 10px 12px; margin: 0; }
+.box-more { display: block; width: 100%; background: transparent; color: var(--muted); text-align: left; padding: 8px 12px; border-top: 1px dashed var(--line); border-radius: 0; font-size: 0.85rem; }
+.box-more:hover { color: var(--text); }
