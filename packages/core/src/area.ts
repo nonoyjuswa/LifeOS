@@ -1,5 +1,10 @@
-import type { Area, Recurrence, Timestamp } from "./types";
+import type { Area, ISODate, Item, Recurrence, Timestamp } from "./types";
+import { addDays } from "./history";
 import { moveWithin } from "./planning";
+
+export const OVERVIEW_DONE_DAYS = 7;
+
+export type AreaBox = { area: Area; items: Item[]; open: number; done: number };
 
 export const AREA_COLORS = [
   "#58a6ff", "#39d353", "#d2a8ff", "#f0883e", "#f778ba", "#e3b341", "#22d3ee", "#8b949e",
@@ -18,6 +23,26 @@ export function activeAreas(areas: Area[]): Area[] {
 
 export function archivedAreas(areas: Area[]): Area[] {
   return sortAreas(areas.filter((a) => !a.deletedAt && a.archived));
+}
+
+export function getAreaOverview(
+  input: { areas: Area[]; items: Item[]; today: ISODate },
+  doneDays = OVERVIEW_DONE_DAYS
+): AreaBox[] {
+  const firstDoneDate = addDays(input.today, 1 - doneDays);
+  return activeAreas(input.areas).map((area) => {
+    const items = input.items
+      .filter((item) => {
+        if (item.deletedAt || item.areaId !== area.id) return false;
+        if (item.status === "done") {
+          return !!item.completedOn && item.completedOn >= firstDoneDate;
+        }
+        return item.status === "inbox" || item.status === "active";
+      })
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const done = items.filter((item) => item.status === "done").length;
+    return { area, items, open: items.length - done, done };
+  });
 }
 
 function checkName(name: string, areas: Area[], selfId?: string): string {

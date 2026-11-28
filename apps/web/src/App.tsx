@@ -4,15 +4,17 @@ import { Capture } from "./Capture";
 import { Today } from "./Today";
 import { Plan } from "./Plan";
 import { Inbox } from "./Inbox";
+import { Overview } from "./Overview";
 import { History } from "./History";
 import { Backup } from "./Backup";
 import { Areas } from "./Area";
 
-type Tab = "today" | "plan" | "inbox" | "history" | "areas" | "backup";
+type Tab = "today" | "plan" | "inbox" | "overview" | "history" | "areas" | "backup";
 const TABS: { id: Tab; label: string }[] = [
   { id: "today", label: "Today" },
   { id: "plan", label: "Plan" },
   { id: "inbox", label: "Inbox" },
+  { id: "overview", label: "Overview" },
   { id: "history", label: "History" },
   { id: "areas", label: "Areas" }, 
   { id: "backup", label: "Backup" },
@@ -59,6 +61,7 @@ export default function App() {
       )}
       {tab === "plan" && <Plan date={planDate} setDate={setPlanDate} />}
       {tab === "inbox" && <Inbox />}
+      {tab === "overview" && <Overview />}
       {tab === "history" && <History />}
       {tab === "areas" && <Areas />}
       {tab === "backup" && <Backup />}

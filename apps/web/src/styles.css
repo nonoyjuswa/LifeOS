@@ -147,3 +147,11 @@ button.secondary { background: var(--line); }
 .swatch { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
 .swatch.on { border-color: var(--text); }
 .area-tag { font-size: 0.7rem; border: 1px solid; border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
+
+.overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+.box { border: 1px solid var(--c); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--c) 14%, var(--panel)); }
+.box-head { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--c); color: #0d1117; font-weight: 600; }
+.box-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; word-break: break-word; }
+.box-row input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.box-row.done span { text-decoration: line-through; color: var(--muted); }
+.box .empty { padding: 10px 12px; margin: 0; }

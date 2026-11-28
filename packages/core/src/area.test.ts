@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
-  activeAreas, archivedAreas, planCategoryMigration, legacyAreaId,
+  activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview,
 } from "./area";
-import type { Area, Recurrence } from "./types";
+import type { Area, Item, Recurrence } from "./types";
 
 const now = "2026-10-29T10:00:00Z";
 const stamp = "2026-10-01T00:00:00Z";
@@ -22,6 +22,89 @@ function rec(over: Partial<Recurrence> = {}): Recurrence {
     createdAt: stamp, updatedAt: stamp, ...over,
   };
 }
+
+function task(id: string, over: Partial<Item> = {}): Item {
+  return {
+    id, text: id, status: "active", source: "app",
+    createdAt: stamp, updatedAt: stamp, ...over,
+  };
+}
+
+describe("getAreaOverview", () => {
+  const today = "2026-10-29";
+
+  it("groups items by area in area order", () => {
+    const areas = [area("second", 1), area("first", 0)];
+    const overview = getAreaOverview({
+      areas,
+      items: [task("b-task", { areaId: "second" }), task("a-task", { areaId: "first" })],
+      today,
+    });
+    expect(overview.map((box) => box.area.id)).toEqual(["first", "second"]);
+    expect(overview.map((box) => box.items.map((item) => item.id))).toEqual([
+      ["a-task"], ["b-task"],
+    ]);
+  });
+
+  it("includes empty areas", () => {
+    const overview = getAreaOverview({ areas: [area("empty", 0)], items: [], today });
+    expect(overview).toEqual([{ area: area("empty", 0), items: [], open: 0, done: 0 }]);
+  });
+
+  it("keeps done and open items in creation order", () => {
+    const overview = getAreaOverview({
+      areas: [area("a", 0)],
+      items: [
+        task("later", { areaId: "a", createdAt: "2026-10-03" }),
+        task("done", { areaId: "a", status: "done", completedOn: today, createdAt: "2026-10-02" }),
+        task("earlier", { areaId: "a", createdAt: "2026-10-01" }),
+      ],
+      today,
+    });
+    expect(overview[0]!.items.map((item) => item.id)).toEqual(["earlier", "done", "later"]);
+    expect(overview[0]).toMatchObject({ open: 2, done: 1 });
+  });
+
+  it("hides done items older than seven days and includes the boundary date", () => {
+    const overview = getAreaOverview({
+      areas: [area("a", 0)],
+      items: [
+        task("old", { areaId: "a", status: "done", completedOn: "2026-10-22" }),
+        task("within", { areaId: "a", status: "done", completedOn: "2026-10-23" }),
+        task("today", { areaId: "a", status: "done", completedOn: today }),
+      ],
+      today,
+    });
+    expect(overview[0]!.items.map((item) => item.id)).toEqual(["within", "today"]);
+    expect(overview[0]).toMatchObject({ open: 0, done: 2 });
+  });
+
+  it("excludes archived, deleted, and unfiled items", () => {
+    const overview = getAreaOverview({
+      areas: [area("a", 0)],
+      items: [
+        task("archived", { areaId: "a", status: "archived" }),
+        task("deleted", { areaId: "a", deletedAt: now }),
+        task("unfiled"),
+      ],
+      today,
+    });
+    expect(overview[0]!.items).toEqual([]);
+  });
+
+  it("excludes items filed under archived areas", () => {
+    const overview = getAreaOverview({
+      areas: [area("active", 0), area("archived", 1, { archived: true })],
+      items: [
+        task("visible", { areaId: "active" }),
+        task("hidden", { areaId: "archived" }),
+      ],
+      today,
+    });
+    expect(overview.map((box) => box.area.id)).toEqual(["active"]);
+    expect(overview[0]!.items.map((item) => item.id)).toEqual(["visible"]);
+  });
+});
 
 describe("creating and naming", () => {
   it("trims the name and puts the new area last", () => {
