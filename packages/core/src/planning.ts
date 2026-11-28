@@ -106,6 +106,11 @@ export function dropItem(item: Item, now: Timestamp): Item {
   });
 }
 
+/** Soft-delete an item. */
+export function deleteItem(item: Item, now: Timestamp): Item {
+  return touch(item, now, { deletedAt: now });
+}
+
 /** The arrange step: given items in the order you want, assign sortOrder. */
 export function arrangeDay(ordered: Item[], now: Timestamp): Item[] {
   return ordered.map((item, index) => touch(item, now, { sortOrder: index }));

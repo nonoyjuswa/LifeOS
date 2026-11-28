@@ -4,6 +4,7 @@ import {
   scheduleItem,
   sendToBacklog,
   dropItem,
+  deleteItem,
   arrangeDay,
 } from "./planning";
 import type { Item, Recurrence } from "./types";
@@ -114,6 +115,31 @@ describe("planning actions", () => {
     const result = dropItem(item({ scheduledFor: "2026-10-28" }), now);
     expect(result.status).toBe("archived");
     expect(result.deletedAt).toBeUndefined();
+  });
+
+  it("deleteItem sets deletedAt and updatedAt to now", () => {
+    const result = deleteItem(item(), now);
+    expect(result.deletedAt).toBe(now);
+    expect(result.updatedAt).toBe(now);
+  });
+
+  it("deleteItem does not modify the original item", () => {
+    const original = item();
+    const snapshot = { ...original };
+    deleteItem(original, now);
+    expect(original).toEqual(snapshot);
+  });
+
+  it("a deleted item no longer appears in inbox, backlog, or leftovers", () => {
+    const deleted = [
+      deleteItem(item({ status: "inbox" }), now),
+      deleteItem(item(), now),
+      deleteItem(item({ scheduledFor: "2026-10-28" }), now),
+    ];
+    const plan = getPlan({ date: tomorrow, items: deleted, recurrences: [] });
+    expect(plan.inbox).toEqual([]);
+    expect(plan.backlog).toEqual([]);
+    expect(plan.leftovers).toEqual([]);
   });
 
   it("arranging assigns sort order by position", () => {

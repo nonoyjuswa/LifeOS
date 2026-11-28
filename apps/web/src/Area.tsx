@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AREA_COLORS, activeAreas, archivedAreas, type Area } from "@lifeos/core";
 import { useSnapshot } from "./useSnapshot";
 import { newArea, editAreaName, editAreaColor, hideArea, showArea, shiftArea } from "./actions";
+import { ArchivedTasks } from "./ArchivedTasks";
 
 const SUGGESTED = ["Subjects", "SIP", "Mayor Responsibilities", "Thesis", "My Payments", "Personal"];
 
@@ -170,6 +171,7 @@ export function Areas() {
           </ul>
         </div>
       )}
+      <ArchivedTasks areas={all} items={snap.items} />
     </section>
   );
 }

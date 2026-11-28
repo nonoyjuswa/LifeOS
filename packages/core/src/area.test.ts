@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
   activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
+  getArchivedTasks,
 } from "./area";
 import type { Area, Item, Recurrence } from "./types";
 
@@ -141,6 +142,74 @@ describe("splitBoxItems", () => {
 
   it("returns two empty lists for empty input", () => {
     expect(splitBoxItems([], today)).toEqual({ visible: [], folded: [] });
+  });
+});
+
+describe("getArchivedTasks", () => {
+  it("groups archived items by area order", () => {
+    const groups = getArchivedTasks({
+      areas: [area("second", 1), area("first", 0)],
+      items: [
+        task("second-task", { areaId: "second", status: "archived" }),
+        task("first-task", { areaId: "first", status: "archived" }),
+      ],
+    });
+    expect(groups.map((group) => group.area?.id)).toEqual(["first", "second"]);
+    expect(groups.map((group) => group.items.map((item) => item.id))).toEqual([
+      ["first-task"], ["second-task"],
+    ]);
+  });
+
+  it("ignores non-archived and deleted items", () => {
+    const groups = getArchivedTasks({
+      areas: [area("a", 0)],
+      items: [
+        task("active", { areaId: "a" }),
+        task("deleted", { areaId: "a", status: "archived", deletedAt: now }),
+      ],
+    });
+    expect(groups).toEqual([]);
+  });
+
+  it("includes a group for an archived area", () => {
+    const archived = area("old-area", 0, { archived: true });
+    const groups = getArchivedTasks({
+      areas: [archived],
+      items: [task("old-task", { areaId: archived.id, status: "archived" })],
+    });
+    expect(groups).toEqual([{ area: archived, items: [expect.objectContaining({ id: "old-task" })] }]);
+  });
+
+  it("puts unfiled and unknown-area items in the final group with no area", () => {
+    const groups = getArchivedTasks({
+      areas: [area("a", 0)],
+      items: [
+        task("unfiled", { status: "archived" }),
+        task("unknown", { status: "archived", areaId: "missing" }),
+        task("filed", { status: "archived", areaId: "a" }),
+      ],
+    });
+    expect(groups.map((group) => group.area?.id)).toEqual(["a", undefined]);
+    expect(groups[1]!.items.map((item) => item.id).sort()).toEqual(["unfiled", "unknown"]);
+  });
+
+  it("sorts items newest first inside a group", () => {
+    const groups = getArchivedTasks({
+      areas: [area("a", 0)],
+      items: [
+        task("older", { areaId: "a", status: "archived", updatedAt: "2026-10-28T10:00:00Z" }),
+        task("newer", { areaId: "a", status: "archived", updatedAt: "2026-10-29T10:00:00Z" }),
+      ],
+    });
+    expect(groups[0]!.items.map((item) => item.id)).toEqual(["newer", "older"]);
+  });
+
+  it("omits areas with no archived items", () => {
+    const groups = getArchivedTasks({
+      areas: [area("empty", 0), area("used", 1)],
+      items: [task("archived", { areaId: "used", status: "archived" })],
+    });
+    expect(groups.map((group) => group.area?.id)).toEqual(["used"]);
   });
 });
 

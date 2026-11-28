@@ -6,6 +6,7 @@ export const OVERVIEW_DONE_DAYS = 7;
 export const BOX_LIMIT = 6;
 
 export type AreaBox = { area: Area; items: Item[]; open: number; done: number };
+export type ArchivedGroup = { area?: Area; items: Item[] };
 
 export function splitBoxItems(items: Item[], today: ISODate): { visible: Item[]; folded: Item[] } {
   const isEarlierDone = (item: Item) =>
@@ -53,6 +54,25 @@ export function getAreaOverview(
     const done = items.filter((item) => item.status === "done").length;
     return { area, items, open: items.length - done, done };
   });
+}
+
+export function getArchivedTasks(input: { areas: Area[]; items: Item[] }): ArchivedGroup[] {
+  const archivedItems = input.items.filter((item) => item.status === "archived" && !item.deletedAt);
+  const areas = sortAreas(input.areas.filter((area) => !area.deletedAt));
+  const groups: ArchivedGroup[] = areas
+    .map((area) => ({
+      area,
+      items: archivedItems
+        .filter((item) => item.areaId === area.id)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    }))
+    .filter((group) => group.items.length > 0);
+  const knownAreaIds = new Set(areas.map((area) => area.id));
+  const ungrouped = archivedItems
+    .filter((item) => !item.areaId || !knownAreaIds.has(item.areaId))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (ungrouped.length > 0) groups.push({ items: ungrouped });
+  return groups;
 }
 
 function checkName(name: string, areas: Area[], selfId?: string): string {
