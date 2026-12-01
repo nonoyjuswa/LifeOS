@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
 import { exportBackup, importBackup } from "./backup";
+import { createConcern } from "@lifeos/core";
 
 const open: LifeOSDB[] = [];
 let n = 0;
@@ -25,6 +26,16 @@ async function backupText(store: Store) {
 }
 
 describe("export and import", () => {
+  it("exports and imports concerns", async () => {
+    const a = makeStore();
+    const b = makeStore();
+    const concern = createConcern("What should I clarify?", "2026-10-29T10:00:00Z", "concern-1");
+    await a.put("concerns", concern);
+
+    await importBackup(b, await backupText(a));
+    expect((await b.snapshot()).concerns).toEqual([concern]);
+  });
+
   it("moves everything to an empty device, including soft deletes", async () => {
     const a = makeStore();
     const b = makeStore();

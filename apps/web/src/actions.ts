@@ -3,7 +3,8 @@ import {
   scheduleItem, sendToBacklog, dropItem, deleteItem, setItemTime, setItemArea, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
-  type Item, type Recurrence, type ISODate, type NewRecurrence,
+  createAreaTask, setItemDue, createConcern, resolveConcern, reopenConcern, deleteConcern,
+  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern,
 } from "@lifeos/core";
 import { store } from "./store";
 
@@ -24,6 +25,8 @@ export const removeItem = (item: Item) =>
   store.put("items", deleteItem(item, now()));
 export const changeTime = (item: Item, time: string) =>
   store.put("items", setItemTime(item, time || undefined, now()));
+export const changeDue = (item: Item, due: ISODate | undefined) =>
+  store.put("items", setItemDue(item, due, now()));
 export const changeArea = (item: Item, areaId: string) =>
   store.put("items", setItemArea(item, areaId || undefined, now()));
 export const reorder = (list: Item[], index: number, delta: -1 | 1) =>
@@ -61,3 +64,15 @@ export const hideArea = (area: Area) => store.put("areas", archiveArea(area, now
 export const showArea = (area: Area) => store.put("areas", restoreArea(area, now()));
 export const shiftArea = (active: Area[], index: number, delta: -1 | 1) =>
   store.putMany("areas", reorderAreas(active, index, delta, now()));
+export const addAreaTask = (text: string, areaId: string, dueOn?: ISODate) =>
+  store.put("items", createAreaTask(text, areaId, dueOn, now()));
+
+// ---- Concerns ----
+export const addConcern = (text: string) =>
+  store.put("concerns", createConcern(text, now()));
+export const answerConcern = (concern: Concern, answer?: string) =>
+  store.put("concerns", resolveConcern(concern, answer, now()));
+export const reopenConcernAction = (concern: Concern) =>
+  store.put("concerns", reopenConcern(concern, now()));
+export const removeConcern = (concern: Concern) =>
+  store.put("concerns", deleteConcern(concern, now()));

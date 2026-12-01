@@ -10,6 +10,7 @@ export default defineConfig({
     VitePWA({
       // "prompt" means a new version never reloads the page under you mid-thought.
       registerType: "prompt",
+      workbox: { globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
       includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon-180x180.png"],
       manifest: {
         name: "LifeOS",

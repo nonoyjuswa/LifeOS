@@ -6,6 +6,7 @@ import {
   dropItem,
   deleteItem,
   arrangeDay,
+  setItemDue,
 } from "./planning";
 import type { Item, Recurrence } from "./types";
 
@@ -128,6 +129,15 @@ describe("planning actions", () => {
     const snapshot = { ...original };
     deleteItem(original, now);
     expect(original).toEqual(snapshot);
+  });
+
+  it("sets and clears an item's due date while updating its timestamp", () => {
+    const original = item({ dueOn: tomorrow });
+    expect(setItemDue(original, "2026-10-31", now)).toMatchObject({
+      dueOn: "2026-10-31", updatedAt: now,
+    });
+    expect(setItemDue(original, undefined, now).dueOn).toBeUndefined();
+    expect(original.dueOn).toBe(tomorrow);
   });
 
   it("a deleted item no longer appears in inbox, backlog, or leftovers", () => {

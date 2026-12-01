@@ -30,3 +30,19 @@ export function createDoneItem(
 ): Item {
   return completeItem(createItem(text, source, now, id), now, on);
 }
+
+/** Creates an active task directly inside an area. */
+export function createAreaTask(
+  text: string,
+  areaId: string,
+  dueOn: ISODate | undefined,
+  now: Timestamp,
+  id: string = crypto.randomUUID()
+): Item {
+  return {
+    ...createItem(text, "app", now, id),
+    status: "active",
+    areaId,
+    dueOn,
+  };
+}

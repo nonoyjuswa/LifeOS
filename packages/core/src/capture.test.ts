@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createItem, createDoneItem } from "./capture";
+import { createItem, createDoneItem, createAreaTask } from "./capture";
 
 describe("createItem", () => {
   it("creates an untriaged inbox item from text alone", () => {
@@ -37,11 +37,28 @@ describe("createDoneItem", () => {
       completedAt: "2026-10-29T15:00:00Z",
       completedOn: "2026-10-29",
     });
+
   });
 
   it("rejects blank text", () => {
     expect(() =>
       createDoneItem("  ", "quick", "2026-10-29T15:00:00Z", "2026-10-29")
     ).toThrow();
+  });
+});
+
+describe("createAreaTask", () => {
+  it("creates an active task filed in an area with an optional deadline", () => {
+    expect(createAreaTask("  write draft ", "thesis", "2026-10-30", "2026-10-29T10:00:00Z", "task-1"))
+      .toEqual({
+        id: "task-1", text: "write draft", status: "active", source: "app",
+        areaId: "thesis", dueOn: "2026-10-30",
+        createdAt: "2026-10-29T10:00:00Z", updatedAt: "2026-10-29T10:00:00Z",
+      });
+    expect(createAreaTask("task", "thesis", undefined, "2026-10-29T10:00:00Z").dueOn).toBeUndefined();
+  });
+
+  it("rejects blank task text", () => {
+    expect(() => createAreaTask("  ", "thesis", undefined, "2026-10-29T10:00:00Z")).toThrow();
   });
 });

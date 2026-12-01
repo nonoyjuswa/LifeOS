@@ -1,5 +1,5 @@
 import type {
-  Completion, Goal, Item, JournalEntry, Project, Recurrence, Timestamp, Area,
+  Completion, Goal, Item, JournalEntry, Project, Recurrence, Timestamp, Area, Concern,
 } from "./types";
 
 export const BACKUP_FORMAT = "lifeos-backup";
@@ -13,11 +13,12 @@ export type BackupData = {
   goals: Goal[];
   journal: JournalEntry[];
   areas: Area[];
+  concerns: Concern[];
 };
 export type BackupTable = keyof BackupData;
 
 export const BACKUP_TABLES: BackupTable[] = [
-  "items", "recurrences", "completions", "projects", "goals", "journal", "areas",
+  "items", "recurrences", "completions", "projects", "goals", "journal", "areas", "concerns",
 ];
 
 export type Backup = {
@@ -57,7 +58,7 @@ export function parseBackup(text: string): Backup {
 
   const rawData = (obj.data ?? {}) as Record<string, unknown>;
   const data: Record<BackupTable, unknown[]> = {
-    items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: []
+    items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [], concerns: []
   };
   for (const table of BACKUP_TABLES) {
     const rows = rawData[table] ?? [];
@@ -88,7 +89,7 @@ export type ImportPlan = {
  */
 export function planImport(existing: BackupData, incoming: BackupData): ImportPlan {
   const write: Record<BackupTable, unknown[]> = {
-    items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [],
+    items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [], concerns: [],
   };
   let added = 0;
   let updated = 0;

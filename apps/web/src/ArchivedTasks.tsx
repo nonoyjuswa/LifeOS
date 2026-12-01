@@ -27,7 +27,7 @@ export function ArchivedTasks({ areas, items }: { areas: Area[]; items: Item[] }
 
   return (
     <div className="block">
-      <button className="box-more" onClick={() => setOpen(!open)}>
+      <button className="dash-more" onClick={() => setOpen(!open)}>
         {open ? "▾" : "▸"} Archived tasks ({total})
       </button>
       {open && groups.map((group) => (

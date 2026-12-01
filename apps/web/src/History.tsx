@@ -1,23 +1,10 @@
 import { useState } from "react";
-import { addDays, dayOfWeek, getDailyLog, type LogDay } from "@lifeos/core";
+import { addDays, dayOfWeek, getDailyLog, monthDays, monthStart, shiftMonth, type LogDay } from "@lifeos/core";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { AreaTag } from "./AreaTag";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const monthStart = (date: string) => `${date.slice(0, 7)}-01`;
-
-function shiftMonth(start: string, delta: number): string {
-  const [y, m] = start.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1 + delta, 1)).toISOString().slice(0, 10);
-}
-
-function monthDays(start: string): string[] {
-  const out: string[] = [];
-  for (let d = start; d.slice(0, 7) === start.slice(0, 7); d = addDays(d, 1)) out.push(d);
-  return out;
-}
 
 function clock(timestamp: string): string {
   return new Date(timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

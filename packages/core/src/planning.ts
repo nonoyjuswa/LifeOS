@@ -121,6 +121,11 @@ export function setItemTime(item: Item, time: ISOTime | undefined, now: Timestam
   return touch(item, now, { scheduledTime: time });
 }
 
+/** Set or clear an item's deadline. */
+export function setItemDue(item: Item, due: ISODate | undefined, now: Timestamp): Item {
+  return touch(item, now, { dueOn: due });
+}
+
 /** Set or clear the area of an item. */
 export function setItemArea(item: Item, areaId: string | undefined, now: Timestamp): Item {
   return touch(item, now, { areaId });

@@ -4,25 +4,27 @@ import { Capture } from "./Capture";
 import { Today } from "./Today";
 import { Plan } from "./Plan";
 import { Inbox } from "./Inbox";
-import { Overview } from "./Overview";
+import { Dashboard } from "./Dashboard";
+import { AreaPage } from "./AreaPage";
 import { History } from "./History";
 import { Backup } from "./Backup";
 import { Areas } from "./Area";
 
-type Tab = "today" | "plan" | "inbox" | "overview" | "history" | "areas" | "backup";
+type Tab = "dashboard" | "today" | "plan" | "inbox" | "history" | "areas" | "backup";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "dashboard", label: "Dashboard" },
   { id: "today", label: "Today" },
   { id: "plan", label: "Plan" },
   { id: "inbox", label: "Inbox" },
-  { id: "overview", label: "Overview" },
   { id: "history", label: "History" },
   { id: "areas", label: "Areas" }, 
   { id: "backup", label: "Backup" },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [planDate, setPlanDate] = useState<string | null>(null);
+  const [openArea, setOpenArea] = useState<{ areaId: string; itemId?: string } | null>(null);
   const [update, setUpdate] = useState(false);
   useEffect(() => {
     const on = () => setUpdate(true);
@@ -31,7 +33,7 @@ export default function App() {
   }, []);
 
   return (
-    <main>
+    <main className={tab === "dashboard" ? "wide" : ""}>
       {update && (
         <div className="banner">
           <p>A new version is ready.</p>
@@ -48,6 +50,7 @@ export default function App() {
             className={tab === t.id ? "tab on" : "tab"}
             onClick={() => {
               if (t.id === "plan") setPlanDate(null); // opening Plan always starts at tomorrow
+              setOpenArea(null);
               setTab(t.id);
             }}
           >
@@ -56,12 +59,20 @@ export default function App() {
         ))}
       </nav>
 
+      {tab === "dashboard" && (
+        openArea ? (
+          <AreaPage
+            areaId={openArea.areaId}
+            highlightId={openArea.itemId}
+            onBack={() => setOpenArea(null)}
+          />
+        ) : <Dashboard onOpenArea={(areaId, itemId) => setOpenArea({ areaId, itemId })} />
+      )}
       {tab === "today" && (
         <Today onPlan={(d) => { setPlanDate(d); setTab("plan"); }} />
       )}
       {tab === "plan" && <Plan date={planDate} setDate={setPlanDate} />}
       {tab === "inbox" && <Inbox />}
-      {tab === "overview" && <Overview />}
       {tab === "history" && <History />}
       {tab === "areas" && <Areas />}
       {tab === "backup" && <Backup />}

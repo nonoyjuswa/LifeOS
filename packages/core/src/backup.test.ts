@@ -12,7 +12,7 @@ function item(id: string, over: Partial<Item> = {}): Item {
 }
 
 const empty = (): BackupData => ({
-  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [],
+  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [], concerns: [],
 });
 
 describe("parseBackup", () => {
@@ -28,6 +28,7 @@ describe("parseBackup", () => {
     const text = JSON.stringify({ format: "lifeos-backup", version: 1, data: { items: [item("a")] } });
     const parsed = parseBackup(text);
     expect(parsed.data.goals).toEqual([]);
+    expect(parsed.data.concerns).toEqual([]);
     expect(parsed.data.items).toHaveLength(1);
   });
 

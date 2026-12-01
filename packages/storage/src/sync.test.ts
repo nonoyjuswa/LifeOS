@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, afterEach } from "vitest";
 import {
-  createItem, completeRecurrence, uncompleteRecurrence, scheduleItem, getToday,
+  createItem, createConcern, completeRecurrence, uncompleteRecurrence, scheduleItem, getToday,
   type Recurrence,
 } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
@@ -33,6 +33,16 @@ afterEach(async () => {
 });
 
 describe("two devices", () => {
+  it("syncs a concern created on one device to the other", async () => {
+    const a = await device("phone");
+    const b = await device("laptop");
+    const concern = createConcern("What needs clarifying?", a.iso(), "concern-1");
+    await a.store.put("concerns", concern);
+
+    expect(await syncBoth(a.store, b.store)).toBe(1);
+    expect(await b.store.get("concerns", concern.id)).toEqual(concern);
+  });
+
   it("a capture on one device reaches the other", async () => {
     const a = await device("phone");
     const b = await device("laptop");

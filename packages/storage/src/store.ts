@@ -3,7 +3,7 @@ import {
   createItem, diffRecord, applyEvent, pendingEvents, advanceCursors, HybridClock,
   type Item, type Recurrence, type Completion,
   type Project, type Goal, type JournalEntry,
-  type SyncEvent, type Cursors, type Area, planCategoryMigration,
+  type SyncEvent, type Cursors, type Area, type Concern, planCategoryMigration,
 } from "@lifeos/core";
 import type { LifeOSDB } from "./db";
 
@@ -15,12 +15,13 @@ type Records = {
   goals: Goal;
   journal: JournalEntry;
   areas: Area;
+  concerns: Concern;
 };
 export type TableName = keyof Records;
 
 export type Snapshot = { [K in TableName]: Records[K][] };
 
-const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal", "areas"];
+const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal", "areas", "concerns"];
 const isTable = (name: string): name is TableName => (TABLES as string[]).includes(name);
 
 type Rec = Record<string, unknown>;

@@ -76,3 +76,9 @@ export type Area = Base & {
   sortOrder: number;
   archived: boolean;
 };
+
+export type Concern = Base & {
+  text: string;
+  answer?: string;
+  resolved: boolean;
+};

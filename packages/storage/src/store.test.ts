@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, afterEach } from "vitest";
 import {
-  getToday, scheduleItem, completeItem, type Item,
+  getToday, scheduleItem, completeItem, createConcern, type Item,
 } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
@@ -49,6 +49,17 @@ describe("capture", () => {
     open.push(reopened.db);
     const { items } = await reopened.snapshot();
     expect(items.map((i) => i.text)).toEqual(["remember this"]);
+  });
+
+  it("persists concerns after closing and reopening the database", async () => {
+    const { name, store } = makeStore();
+    const concern = createConcern("What should I clarify?", "2026-10-29T10:00:00Z", "concern-1");
+    await store.put("concerns", concern);
+    store.db.close();
+
+    const reopened = new Store(openDatabase(name));
+    open.push(reopened.db);
+    expect((await reopened.snapshot()).concerns).toEqual([concern]);
   });
 });
 
