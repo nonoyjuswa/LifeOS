@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import {
   addDays, AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES,
@@ -158,10 +158,85 @@ export function Dashboard({ onOpenArea }: {
 }) {
   const snap = useSnapshot();
   const today = useToday();
+  const [calWidth, setCalWidth] = useState<number | null>(() => {
+    try {
+      const stored = window.localStorage.getItem("lifeos.calWidth");
+      if (stored === null || stored.trim() === "") return null;
+      const width = Number(stored);
+      return Number.isFinite(width) && width >= 380 ? width : null;
+    } catch {
+      return null;
+    }
+  });
+  const [dragging, setDragging] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const pendingCalWidthRef = useRef<number | null>(null);
   const [quoteIndex, setQuoteIndex] = useState(() => pickQuote(QUOTES.length));
   const [view, setView] = useState<"month" | "week">("month");
   const [anchor, setAnchor] = useState<ISODate>(() => today);
+
+  useEffect(() => {
+    if (!dragging) return;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = "none";
+    return () => {
+      document.body.style.userSelect = previousUserSelect;
+    };
+  }, [dragging]);
+
   if (!snap) return <p className="empty">Loading…</p>;
+
+  function saveCalWidth(width: number) {
+    try {
+      window.localStorage.setItem("lifeos.calWidth", String(width));
+    } catch {
+      // The dashboard remains usable when storage is unavailable.
+    }
+  }
+
+  function clearCalWidth() {
+    try {
+      window.localStorage.removeItem("lifeos.calWidth");
+    } catch {
+      // The dashboard remains usable when storage is unavailable.
+    }
+  }
+
+  function clampCalWidth(width: number, gridWidth: number) {
+    return Math.min(Math.max(width, 380), gridWidth - 12 - 320);
+  }
+
+  function handleResizePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging || !gridRef.current) return;
+    const gridRect = gridRef.current.getBoundingClientRect();
+    const width = clampCalWidth(event.clientX - gridRect.left, gridRect.width);
+    pendingCalWidthRef.current = width;
+    setCalWidth(width);
+  }
+
+  function handleResizePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setDragging(false);
+    if (pendingCalWidthRef.current !== null) {
+      saveCalWidth(pendingCalWidthRef.current);
+    }
+  }
+
+  function handleResizeKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const grid = gridRef.current;
+    const calendar = grid?.querySelector<HTMLElement>(".calendar-card");
+    if (!grid || !calendar) return;
+    const currentWidth = calWidth ?? calendar.getBoundingClientRect().width;
+    const gridWidth = grid.getBoundingClientRect().width;
+    const width = clampCalWidth(currentWidth + (event.key === "ArrowRight" ? 24 : -24), gridWidth);
+    setCalWidth(width);
+    pendingCalWidthRef.current = width;
+    saveCalWidth(width);
+  }
 
   const stats = getDashboardStats({ items: snap.items, today });
   const firstDayOfWeek = weekStart(anchor);
@@ -202,7 +277,11 @@ export function Dashboard({ onOpenArea }: {
           <div><strong>{stats.doneLast7}</strong><span>done this week</span></div>
         </div>
       </header>
-      <div className="dash-grid">
+      <div
+        className="dash-grid"
+        ref={gridRef}
+        style={{ "--cal-w": calWidth ? `${calWidth}px` : undefined } as React.CSSProperties}
+      >
         <MonthCalendar
           items={snap.items}
           areas={snap.areas}
@@ -211,6 +290,28 @@ export function Dashboard({ onOpenArea }: {
           anchor={anchor}
           onViewChange={setView}
           onAnchorChange={setAnchor}
+        />
+        <div
+          className={`dash-resizer${dragging ? " dragging" : ""}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize calendar and areas"
+          tabIndex={0}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const calendar = gridRef.current?.querySelector<HTMLElement>(".calendar-card");
+            pendingCalWidthRef.current = calWidth ?? calendar?.getBoundingClientRect().width ?? null;
+            setDragging(true);
+          }}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={handleResizePointerUp}
+          onPointerCancel={handleResizePointerUp}
+          onDoubleClick={() => {
+            setCalWidth(null);
+            pendingCalWidthRef.current = null;
+            clearCalWidth();
+          }}
+          onKeyDown={handleResizeKeyDown}
         />
         <section className="areas-panel">
           <header className="panel-heading"><h2>Your areas</h2><span>{boxes.length}</span></header>
