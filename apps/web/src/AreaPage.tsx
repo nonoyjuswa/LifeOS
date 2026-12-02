@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { AREA_COLORS, type Area, type Item } from "@lifeos/core";
-import { addAreaTask, changeDue, checkItem, drop, editAreaColor, editAreaName, uncheckItem } from "./actions";
+import { AREA_COLORS, getTaskMark, type Area, type Item } from "@lifeos/core";
+import { addAreaTask, changeDue, drop, editAreaColor, editAreaName, planItem, uncheckItem } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
+import { StatusMark } from "./StatusMark";
 
 export function AreaPage({ areaId, highlightId, onBack }: {
   areaId: string;
@@ -175,15 +176,10 @@ function TaskRow({ item, today, highlight, highlightRef }: {
   highlightRef: React.RefObject<HTMLLIElement | null>;
 }) {
   const done = item.status === "done";
+  const mark = getTaskMark(item, today);
   return (
     <li ref={highlight ? highlightRef : undefined} className={`area-page-task${done ? " is-done" : ""}`}>
-      <label className="area-task-check">
-        <input
-          type="checkbox"
-          checked={done}
-          onChange={() => { if (done) void uncheckItem(item); else void checkItem(item, today); }}
-        />
-      </label>
+      <span className="area-task-check"><StatusMark item={item} today={today} /></span>
       <span className="area-page-task-text">{item.text}</span>
       <input
         type="date"
@@ -191,7 +187,15 @@ function TaskRow({ item, today, highlight, highlightRef }: {
         value={item.dueOn ?? ""}
         onChange={(event) => void changeDue(item, event.target.value || undefined)}
       />
-      <button className="archive-task" onClick={() => void drop(item)}>Archive</button>
+      <div className="task-actions">
+        {mark === "open" && (
+          <button onClick={() => void planItem(item, today)}>Do today</button>
+        )}
+        {mark === "done" && (
+          <button onClick={() => void uncheckItem(item)}>Reopen</button>
+        )}
+        <button className="archive-task" onClick={() => void drop(item)}>Archive</button>
+      </div>
     </li>
   );
 }

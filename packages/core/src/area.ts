@@ -7,6 +7,13 @@ export const BOX_LIMIT = 6;
 
 export type AreaBox = { area: Area; items: Item[]; open: number; done: number };
 export type ArchivedGroup = { area?: Area; items: Item[] };
+export type TaskMark = "done" | "today" | "open";
+
+export function getTaskMark(item: Item, today: ISODate): TaskMark {
+  if (item.status === "done") return "done";
+  if (item.status === "active" && item.scheduledFor === today) return "today";
+  return "open";
+}
 
 export function splitBoxItems(items: Item[], today: ISODate): { visible: Item[]; folded: Item[] } {
   const isEarlierDone = (item: Item) =>

@@ -195,9 +195,14 @@ button.secondary { background: var(--line); }
 .area-progress span, .area-page-progress span { height: 100%; display: block; background: var(--area-color); transition: width 180ms ease; }
 .area-empty { color: var(--muted); font-size: 0.8rem; padding: 4px 12px 12px; margin: 0; }
 .area-task-list { padding: 0 6px 7px; }
-.area-task-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px; font-size: 0.82rem; cursor: pointer; overflow-wrap: anywhere; }
+.area-task-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px; font-size: 0.82rem; cursor: default; overflow-wrap: anywhere; }
 .area-task-row input, .area-task-check input { width: 17px; height: 17px; accent-color: var(--area-color, var(--accent)); flex: none; margin: 1px 0 0; }
-.area-task-row.is-done span { text-decoration: line-through; color: var(--muted); }
+.area-task-row.is-done > span:not(.status-mark) { text-decoration: line-through; color: var(--muted); }
+.status-mark { display: inline-block; width: 20px; text-align: center; flex: none; font-size: 1rem; line-height: 1; }
+.status-mark.done { color: #3fb950; }
+.status-mark.today { color: #58a6ff; }
+.status-mark.open { color: var(--muted); }
+.row-today { margin-left: auto; background: var(--line); padding: 2px 8px; font-size: 0.72rem; flex: none; }
 .dash-more { display: block; width: 100%; background: transparent; color: var(--muted); text-align: left; border-top: 1px dashed var(--line); border-radius: 0; padding: 7px 10px; font-size: 0.78rem; }
 .dash-more:hover { color: var(--text); }
 .area-add-tile { border: 1px dashed #59636f; background: rgba(22, 27, 34, 0.7); min-height: 120px; padding: 12px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
@@ -250,6 +255,7 @@ button.secondary { background: var(--line); }
 .area-task-check { display: flex; }
 .area-page-task-text { overflow-wrap: anywhere; }
 .area-page-task.is-done .area-page-task-text { text-decoration: line-through; color: var(--muted); }
+.task-actions { display: flex; gap: 6px; align-items: center; }
 .archive-task { background: var(--line); padding: 6px 10px; font-size: 0.78rem; }
 .archive-task:hover { background: var(--danger); }
 .area-done { margin-top: 12px; }
@@ -274,5 +280,5 @@ button.secondary { background: var(--line); }
   .area-add-task > input { flex-basis: 100%; }
   .area-page-task { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .area-page-task > input[type="date"] { grid-column: 2; }
-  .archive-task { grid-column: 3; grid-row: 1 / span 2; }
+  .task-actions { grid-column: 3; grid-row: 1 / span 2; }
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
   activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
-  getArchivedTasks,
+  getArchivedTasks, getTaskMark,
 } from "./area";
 import type { Area, Item, Recurrence } from "./types";
 
@@ -30,6 +30,30 @@ function task(id: string, over: Partial<Item> = {}): Item {
     createdAt: stamp, updatedAt: stamp, ...over,
   };
 }
+
+describe("getTaskMark", () => {
+  const today = "2026-10-29";
+
+  it("marks done items as done", () => {
+    expect(getTaskMark(task("done", { status: "done" }), today)).toBe("done");
+  });
+
+  it("marks active items scheduled for today as today", () => {
+    expect(getTaskMark(task("today", { scheduledFor: today }), today)).toBe("today");
+  });
+
+  it("marks active items scheduled for another day as open", () => {
+    expect(getTaskMark(task("later", { scheduledFor: "2026-10-30" }), today)).toBe("open");
+  });
+
+  it("marks inbox items as open", () => {
+    expect(getTaskMark(task("inbox", { status: "inbox", scheduledFor: today }), today)).toBe("open");
+  });
+
+  it("keeps a done item marked done even if scheduled today", () => {
+    expect(getTaskMark(task("done-today", { status: "done", scheduledFor: today }), today)).toBe("done");
+  });
+});
 
 describe("getAreaOverview", () => {
   const today = "2026-10-29";

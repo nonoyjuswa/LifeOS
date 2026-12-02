@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type React from "react";
 import {
-  AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, splitBoxItems,
+  AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, getTaskMark, splitBoxItems,
   type Area, type AreaBox as AreaBoxData, type ISODate, type Item,
 } from "@lifeos/core";
-import { checkItem, editAreaColor, newArea, uncheckItem } from "./actions";
+import { editAreaColor, newArea, planItem } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { MonthCalendar } from "./MonthCalendar";
 import { Concerns } from "./Concerns";
+import { StatusMark } from "./StatusMark";
 
 const MOTIVATION = [
   "Small steps still move you forward.",
@@ -89,15 +90,15 @@ function AreaBox({
 
 function AreaTaskRow({ item, today }: { item: Item; today: ISODate }) {
   const done = item.status === "done";
+  const mark = getTaskMark(item, today);
   return (
-    <label className={`area-task-row${done ? " is-done" : ""}`}>
-      <input
-        type="checkbox"
-        checked={done}
-        onChange={() => { if (done) void uncheckItem(item); else void checkItem(item, today); }}
-      />
+    <div className={`area-task-row${done ? " is-done" : ""}`}>
+      <StatusMark item={item} today={today} />
       <span>{item.text}</span>
-    </label>
+      {mark === "open" && (
+        <button className="row-today" onClick={() => void planItem(item, today)}>Today</button>
+      )}
+    </div>
   );
 }
 
