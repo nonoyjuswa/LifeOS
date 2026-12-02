@@ -166,6 +166,28 @@ export function recolorArea(area: Area, color: string, now: Timestamp): Area {
   return { ...area, color, updatedAt: now };
 }
 
+/** Moves an active area and returns only areas whose position changed. */
+export function moveArea(active: Area[], from: number, to: number, now: Timestamp): Area[] {
+  if (
+    from === to ||
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 0 ||
+    from >= active.length ||
+    to < 0 ||
+    to >= active.length
+  ) return [];
+
+  const reordered = [...active];
+  const [moved] = reordered.splice(from, 1);
+  reordered.splice(to, 0, moved!);
+  const previousOrder = new Map(active.map((area) => [area.id, area.sortOrder]));
+
+  return reordered
+    .map((area, index) => ({ ...area, sortOrder: index, updatedAt: now }))
+    .filter((area) => previousOrder.get(area.id) !== area.sortOrder);
+}
+
 /** Hides an area from pickers. Tasks and history keep their label. */
 export function archiveArea(area: Area, now: Timestamp): Area {
   return { ...area, archived: true, updatedAt: now };

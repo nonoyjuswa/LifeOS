@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import {
-  addDays, AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES,
+  activeAreas, addDays, AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES,
   splitBoxItems, weekStart,
   type Area, type AreaBox as AreaBoxData, type ISODate, type Item,
 } from "@lifeos/core";
-import { editAreaColor, newArea } from "./actions";
+import { dropArea, editAreaColor, newArea } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { MonthCalendar } from "./MonthCalendar";
@@ -22,25 +22,56 @@ function greeting(): string {
 }
 
 function AreaBox({
-  box, today, areas, onOpenArea, filtered,
+  box, today, areas, onOpenArea, filtered, index, onMove,
 }: {
   box: AreaBoxData;
   today: ISODate;
   areas: Area[];
   onOpenArea: (areaId: string, itemId?: string) => void;
   filtered: boolean;
+  index: number;
+  onMove: (from: number, to: number) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [showDone, setShowDone] = useState(false);
+  const [dropTarget, setDropTarget] = useState(false);
+  const tileRef = useRef<HTMLElement>(null);
   const { visible, folded } = splitBoxItems(box.items, today);
   const shown = showAll ? visible : visible.slice(0, BOX_LIMIT);
   const total = box.done + box.open;
   const progress = total ? box.done / total * 100 : 0;
 
   return (
-    <article className="area-tile" style={{ "--area-color": box.area.color } as React.CSSProperties}>
+    <article
+      ref={tileRef}
+      className={`area-tile${dropTarget ? " drop-target" : ""}`}
+      style={{ "--area-color": box.area.color } as React.CSSProperties}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("application/x-lifeos-area")) return;
+        event.preventDefault();
+        setDropTarget(true);
+      }}
+      onDragLeave={() => setDropTarget(false)}
+      onDrop={(event) => {
+        setDropTarget(false);
+        if (!event.dataTransfer.types.includes("application/x-lifeos-area")) return;
+        event.preventDefault();
+        onMove(Number(event.dataTransfer.getData("application/x-lifeos-area")), index);
+      }}
+    >
       <header className="area-tile-head">
         <button className="area-title" onClick={() => onOpenArea(box.area.id)}>{box.area.name}</button>
+        <span
+          className="area-grip"
+          draggable="true"
+          title="Drag to reorder"
+          aria-label="Drag to reorder"
+          onDragStart={(event) => {
+            event.dataTransfer.setData("application/x-lifeos-area", String(index));
+            event.dataTransfer.effectAllowed = "move";
+            if (tileRef.current) event.dataTransfer.setDragImage(tileRef.current, 24, 16);
+          }}
+        >⠿</span>
         <span className="area-progress-label">{box.done}/{total}</span>
       </header>
       <div className="area-progress" role="progressbar" aria-label={`${box.area.name} progress`} aria-valuenow={box.done} aria-valuemax={total || 1}>
@@ -322,7 +353,7 @@ export function Dashboard({ onOpenArea }: {
           )}
           <div className="areas-scroll">
             <div className="area-tiles">
-              {boxes.map((box) => (
+              {boxes.map((box, index) => (
                 <AreaBox
                   key={box.area.id}
                   box={box}
@@ -330,6 +361,8 @@ export function Dashboard({ onOpenArea }: {
                   areas={snap.areas}
                   onOpenArea={onOpenArea}
                   filtered={!!range}
+                  index={index}
+                  onMove={(from, to) => void dropArea(activeAreas(snap.areas), from, to)}
                 />
               ))}
               <AddAreaTile areas={snap.areas} />

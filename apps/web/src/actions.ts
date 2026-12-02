@@ -2,7 +2,7 @@ import {
   completeItem, uncompleteItem, completeRecurrence, uncompleteRecurrence, completionId,
   scheduleItem, sendToBacklog, dropItem, deleteItem, setItemTime, setItemArea, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
-  DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
+  DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, moveArea, type Area,
   createAreaTask, setItemDue, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
   saveDoc, deleteDoc, docIdFor,
   renameItem, setItemPriority,
@@ -85,6 +85,8 @@ export const hideArea = (area: Area) => store.put("areas", archiveArea(area, now
 export const showArea = (area: Area) => store.put("areas", restoreArea(area, now()));
 export const shiftArea = (active: Area[], index: number, delta: -1 | 1) =>
   store.putMany("areas", reorderAreas(active, index, delta, now()));
+export const dropArea = (active: Area[], from: number, to: number) =>
+  store.putMany("areas", moveArea(active, from, to, now()));
 export const addAreaTask = (text: string, areaId: string, dueOn?: ISODate) =>
   store.put("items", createAreaTask(text, areaId, dueOn, now()));
 

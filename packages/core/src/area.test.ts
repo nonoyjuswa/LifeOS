@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  createArea, renameArea, archiveArea, restoreArea, reorderAreas,
+  createArea, renameArea, archiveArea, restoreArea, reorderAreas, moveArea,
   activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
   getArchivedTasks, getTaskMark, isTaskInRange, sortByUrgency,
 } from "./area";
@@ -424,6 +424,45 @@ describe("reorderAreas", () => {
   it("does nothing at the edges", () => {
     expect(reorderAreas(list, 0, -1, now)).toEqual([]);
     expect(reorderAreas(list, 2, 1, now)).toEqual([]);
+  });
+});
+
+describe("moveArea", () => {
+  const list = [area("a", 0), area("b", 1), area("c", 2), area("d", 3)];
+
+  it("moves the first area to the last position", () => {
+    const changed = moveArea(list, 0, 3, now);
+    expect(changed.map((x) => `${x.id}:${x.sortOrder}`)).toEqual([
+      "b:0", "c:1", "d:2", "a:3",
+    ]);
+  });
+
+  it("moves the last area to the first position", () => {
+    const changed = moveArea(list, 3, 0, now);
+    expect(changed.map((x) => `${x.id}:${x.sortOrder}`)).toEqual([
+      "d:0", "a:1", "b:2", "c:3",
+    ]);
+  });
+
+  it("changes exactly two areas for an adjacent move", () => {
+    const changed = moveArea(list, 1, 2, now);
+    expect(changed.map((x) => `${x.id}:${x.sortOrder}`).sort()).toEqual(["b:2", "c:1"]);
+  });
+
+  it("returns no changes for the same or out-of-range indices", () => {
+    expect(moveArea(list, 1, 1, now)).toEqual([]);
+    expect(moveArea(list, -1, 1, now)).toEqual([]);
+    expect(moveArea(list, 1, list.length, now)).toEqual([]);
+  });
+
+  it("normalizes resulting sort orders and preserves timestamps on unchanged areas", () => {
+    const changed = moveArea(list, 0, 2, now);
+    const result = list.map((original) => changed.find((item) => item.id === original.id) ?? original);
+    expect([...result].sort((a, b) => a.sortOrder - b.sortOrder).map((x) => x.sortOrder))
+      .toEqual([0, 1, 2, 3]);
+    expect(changed.map((x) => x.id).sort()).toEqual(["a", "b", "c"]);
+    expect(changed.every((x) => x.updatedAt === now)).toBe(true);
+    expect(result.find((x) => x.id === "d")?.updatedAt).toBe(stamp);
   });
 });
 
