@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type React from "react";
 import {
-  AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, splitBoxItems,
+  AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES, splitBoxItems,
   type Area, type AreaBox as AreaBoxData, type ISODate, type Item,
 } from "@lifeos/core";
 import { editAreaColor, newArea } from "./actions";
@@ -13,33 +13,13 @@ import { StatusMark } from "./StatusMark";
 import { useTaskPanel } from "./TaskPanel";
 import { shortDate } from "./dates";
 
-const MOTIVATION = [
-  "Small steps still move you forward.",
-  "You can begin again, right here.",
-  "Make room for what matters today.",
-  "Progress is built one kind choice at a time.",
-  "A little clarity can change the whole day.",
-  "Keep showing up for the life you want.",
-  "Done is a direction, not a destination.",
-  "Take the next doable step.",
-  "You have handled hard things before.",
-  "Focus on what is yours to do.",
-  "Every page starts with one line.",
-  "Steady is a strong way to move.",
-  "You do not need to solve everything at once.",
-  "Give your attention to the next good thing.",
-  "Your effort counts, even when it is quiet.",
-];
+const AREA_TILE_LIMIT = 4;
 
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function dayIndex(date: ISODate): number {
-  return [...date].reduce((sum, char) => sum + char.charCodeAt(0), 0) % MOTIVATION.length;
 }
 
 function AreaBox({
@@ -178,10 +158,14 @@ export function Dashboard({ onOpenArea }: {
 }) {
   const snap = useSnapshot();
   const today = useToday();
+  const [quoteIndex, setQuoteIndex] = useState(() => pickQuote(QUOTES.length));
+  const [showAllAreas, setShowAllAreas] = useState(false);
   if (!snap) return <p className="empty">Loading…</p>;
 
   const stats = getDashboardStats({ items: snap.items, today });
   const boxes = getAreaOverview({ areas: snap.areas, items: snap.items, today });
+  const quote = QUOTES[quoteIndex]!;
+  const showAnotherQuote = () => setQuoteIndex(pickQuote(QUOTES.length, quoteIndex));
 
   return (
     <section className="dashboard">
@@ -192,7 +176,21 @@ export function Dashboard({ onOpenArea }: {
         </div>
         <div className="dashboard-intro">
           <h1>{greeting()}</h1>
-          <p>{MOTIVATION[dayIndex(today)]}</p>
+          <p
+            className="quote"
+            role="button"
+            tabIndex={0}
+            title="Show another quote"
+            onClick={showAnotherQuote}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                showAnotherQuote();
+              }
+            }}
+          >
+            “{quote.text}”{quote.author ? ` — ${quote.author}` : ""}
+          </p>
         </div>
         <div className="dashboard-stats">
           <div><strong>{stats.dueNext7}</strong><span>due this week</span></div>
@@ -208,7 +206,7 @@ export function Dashboard({ onOpenArea }: {
         <section className="areas-panel">
           <header className="panel-heading"><h2>Your areas</h2><span>{boxes.length}</span></header>
           <div className="area-tiles">
-            {boxes.map((box) => (
+            {(showAllAreas ? boxes : boxes.slice(0, AREA_TILE_LIMIT)).map((box) => (
               <AreaBox
                 key={box.area.id}
                 box={box}
@@ -219,6 +217,11 @@ export function Dashboard({ onOpenArea }: {
             ))}
             <AddAreaTile areas={snap.areas} />
           </div>
+          {boxes.length > AREA_TILE_LIMIT && (
+            <button className="areas-more" onClick={() => setShowAllAreas(!showAllAreas)}>
+              {showAllAreas ? "Show fewer" : `View all areas (${boxes.length})`}
+            </button>
+          )}
         </section>
         <Concerns />
       </div>

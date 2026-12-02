@@ -156,7 +156,6 @@ button.secondary { background: var(--line); }
 .dashboard-mark span { position: relative; z-index: 1; background: var(--bg); width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; }
 .dashboard-rule { height: 1px; background: var(--line); flex: 1; }
 .dashboard-intro h1 { margin: 0; font: 500 2rem/1 "Caveat", cursive; }
-.dashboard-intro p { margin: 4px 0 0; color: var(--muted); }
 .dashboard-stats { display: flex; gap: 8px; }
 .dashboard-stats div { display: flex; align-items: center; gap: 6px; background: rgba(22, 27, 34, 0.92); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; white-space: nowrap; }
 .dashboard-stats strong { color: #3fb950; font-size: 1.1rem; }
@@ -270,6 +269,7 @@ button.secondary { background: var(--line); }
 
 @media (min-width: 900px) {
   .dash-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .calendar-card { position: sticky; top: 16px; align-self: start; }
   .concerns-card { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) {
@@ -446,6 +446,17 @@ button.secondary { background: var(--line); }
   border-radius: 8px;
   padding: 12px;
 }
+.quote { font-style: italic; color: var(--muted); cursor: pointer; margin: 4px 0 0; max-width: 60ch; }
+.quote:hover { color: var(--text); }
+.areas-more {
+  display: block;
+  margin: 12px auto 0;
+  background: transparent;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  padding: 6px 14px;
+}
+.areas-more:hover { color: var(--text); }
 .month-day.is-outside .month-date { opacity: 0.45; }
 .month-day.is-past {
   background-color: #0d1117;

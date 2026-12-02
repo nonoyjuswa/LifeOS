@@ -12,3 +12,4 @@ export * from "./area";
 export * from "./doc";
 export * from "./calendar";
 export * from "./concerns";
+export * from "./quotes";
