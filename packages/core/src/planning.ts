@@ -126,6 +126,22 @@ export function setItemDue(item: Item, due: ISODate | undefined, now: Timestamp)
   return touch(item, now, { dueOn: due });
 }
 
+/** Set or clear a single-day or multi-day deadline. */
+export function setItemDeadline(
+  item: Item,
+  startOn: ISODate | undefined,
+  dueOn: ISODate | undefined,
+  now: Timestamp
+): Item {
+  if (startOn && dueOn && startOn > dueOn) {
+    throw new Error("The start can't be after the deadline");
+  }
+  if (startOn && (!dueOn || startOn === dueOn)) {
+    return touch(item, now, { startOn: undefined, dueOn: dueOn ?? startOn });
+  }
+  return touch(item, now, { startOn, dueOn });
+}
+
 /** Set or clear the area of an item. */
 export function setItemArea(item: Item, areaId: string | undefined, now: Timestamp): Item {
   return touch(item, now, { areaId });

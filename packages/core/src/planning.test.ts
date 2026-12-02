@@ -7,6 +7,7 @@ import {
   deleteItem,
   arrangeDay,
   setItemDue,
+  setItemDeadline,
   renameItem,
 } from "./planning";
 import type { Item, Recurrence } from "./types";
@@ -179,6 +180,42 @@ describe("planning actions", () => {
     });
     expect(setItemDue(original, undefined, now).dueOn).toBeUndefined();
     expect(original.dueOn).toBe(tomorrow);
+  });
+
+  it("clears both dates when a deadline is cleared", () => {
+    const result = setItemDeadline(item({ startOn: tomorrow, dueOn: "2026-10-31" }), undefined, undefined, now);
+    expect(result.startOn).toBeUndefined();
+    expect(result.dueOn).toBeUndefined();
+    expect(result.updatedAt).toBe(now);
+  });
+
+  it("turns a start-only deadline into a single-day deadline", () => {
+    const result = setItemDeadline(item(), tomorrow, undefined, now);
+    expect(result.startOn).toBeUndefined();
+    expect(result.dueOn).toBe(tomorrow);
+  });
+
+  it("clears the start date when start and deadline are equal", () => {
+    const result = setItemDeadline(item(), tomorrow, tomorrow, now);
+    expect(result.startOn).toBeUndefined();
+    expect(result.dueOn).toBe(tomorrow);
+  });
+
+  it("rejects a start date after the deadline", () => {
+    expect(() => setItemDeadline(item(), "2026-10-31", tomorrow, now))
+      .toThrowError("The start can't be after the deadline");
+  });
+
+  it("sets a multi-day deadline without modifying the original", () => {
+    const original = item({ dueOn: "2026-11-01" });
+    const snapshot = { ...original };
+    const result = setItemDeadline(original, tomorrow, "2026-11-02", now);
+    expect(result).toMatchObject({
+      startOn: tomorrow,
+      dueOn: "2026-11-02",
+      updatedAt: now,
+    });
+    expect(original).toEqual(snapshot);
   });
 
   it("a deleted item no longer appears in inbox, backlog, or leftovers", () => {

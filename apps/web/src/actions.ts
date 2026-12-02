@@ -3,7 +3,7 @@ import {
   scheduleItem, sendToBacklog, dropItem, deleteItem, setItemTime, setItemArea, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
-  createAreaTask, setItemDue, createConcern, resolveConcern, reopenConcern, deleteConcern,
+  createAreaTask, setItemDue, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
   saveDoc, deleteDoc, docIdFor,
   renameItem,
   type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern, type TaskDoc,
@@ -29,6 +29,15 @@ export const changeTime = (item: Item, time: string) =>
   store.put("items", setItemTime(item, time || undefined, now()));
 export const changeDue = (item: Item, due: ISODate | undefined) =>
   store.put("items", setItemDue(item, due, now()));
+export async function changeDeadline(
+  itemId: string,
+  startOn: ISODate | undefined,
+  dueOn: ISODate | undefined
+): Promise<void> {
+  const fresh = await store.get("items", itemId);
+  if (!fresh) return;
+  await store.put("items", setItemDeadline(fresh, startOn, dueOn, now()));
+}
 export const changeArea = (item: Item, areaId: string) =>
   store.put("items", setItemArea(item, areaId || undefined, now()));
 export async function renameTask(itemId: string, text: string): Promise<void> {
