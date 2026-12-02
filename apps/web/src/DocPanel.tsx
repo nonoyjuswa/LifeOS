@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Editor } from "@tiptap/core";
 import {
-  DOC_TEMPLATES, docFile, getTaskMark, type Area, type Item, type TaskDoc,
+  DOC_TEMPLATES, docFile, getTaskMark, type Area, type Item, type Priority, type TaskDoc,
 } from "@lifeos/core";
-import { changeDeadline, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
+import { changeDeadline, changePriority, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
 import { AreaPicker } from "./AreaPicker";
+import { shortDate } from "./dates";
 import { downloadText } from "./download";
 import { NoteEditor } from "./NoteEditor";
 import { StatusMark } from "./StatusMark";
@@ -173,18 +174,10 @@ export function DocPanel({ item, doc, areas, onClose }: {
     void flush();
   }
 
-  function formatDeadlineDate(value: string): string {
-    const [year, month, day] = value.split("-").map(Number);
-    const date = new Date(year!, month! - 1, day!);
-    const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-    if (year !== new Date().getFullYear()) options.year = "numeric";
-    return date.toLocaleDateString(undefined, options);
-  }
-
   const deadlineLabel = item.dueOn
     ? item.startOn
-      ? `${formatDeadlineDate(item.startOn)} → ${formatDeadlineDate(item.dueOn)}`
-      : formatDeadlineDate(item.dueOn)
+      ? `${shortDate(item.startOn)} → ${shortDate(item.dueOn)}`
+      : shortDate(item.dueOn)
     : "Empty";
 
   function startWriting() {
@@ -291,6 +284,23 @@ export function DocPanel({ item, doc, areas, onClose }: {
               style={area ? { "--c": area.color } as CSSProperties : undefined}
             >
               <AreaPicker item={item} areas={areas} />
+            </div>
+          </div>
+          <div className="prop">
+            <span className="prop-label">Priority</span>
+            <div className="prop-value">
+              <select
+                aria-label="Priority"
+                value={item.priority ?? ""}
+                onChange={(event) => void changePriority(
+                  item.id, (event.target.value || undefined) as Priority | undefined
+                )}
+              >
+                <option value="">None</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
             </div>
           </div>
           <div className="prop">

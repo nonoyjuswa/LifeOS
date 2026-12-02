@@ -7,6 +7,7 @@ import {
   deleteItem,
   arrangeDay,
   setItemDue,
+  setItemPriority,
   setItemDeadline,
   renameItem,
 } from "./planning";
@@ -180,6 +181,20 @@ describe("planning actions", () => {
     });
     expect(setItemDue(original, undefined, now).dueOn).toBeUndefined();
     expect(original.dueOn).toBe(tomorrow);
+  });
+
+  it("sets an item's priority without modifying the original and updates its timestamp", () => {
+    const original = item({ priority: "low" });
+    const result = setItemPriority(original, "high", now);
+    expect(result).toMatchObject({ priority: "high", updatedAt: now });
+    expect(original.priority).toBe("low");
+    expect(original.updatedAt).toBe(stamp);
+  });
+
+  it("clears an item's priority and updates its timestamp", () => {
+    const result = setItemPriority(item({ priority: "medium" }), undefined, now);
+    expect(result.priority).toBeUndefined();
+    expect(result.updatedAt).toBe(now);
   });
 
   it("clears both dates when a deadline is cleared", () => {

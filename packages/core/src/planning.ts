@@ -1,4 +1,4 @@
-import type { ISODate, ISOTime, Item, Recurrence, Timestamp } from "./types";
+import type { ISODate, ISOTime, Item, Priority, Recurrence, Timestamp } from "./types";
 import { recurrenceAppliesOn } from "./today";
 
 export type PlanInput = {
@@ -124,6 +124,11 @@ export function setItemTime(item: Item, time: ISOTime | undefined, now: Timestam
 /** Set or clear an item's deadline. */
 export function setItemDue(item: Item, due: ISODate | undefined, now: Timestamp): Item {
   return touch(item, now, { dueOn: due });
+}
+
+/** Set or clear an item's priority. */
+export function setItemPriority(item: Item, priority: Priority | undefined, now: Timestamp): Item {
+  return touch(item, now, { priority });
 }
 
 /** Set or clear a single-day or multi-day deadline. */

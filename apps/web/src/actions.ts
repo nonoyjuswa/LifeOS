@@ -5,8 +5,8 @@ import {
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
   createAreaTask, setItemDue, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
   saveDoc, deleteDoc, docIdFor,
-  renameItem,
-  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern, type TaskDoc,
+  renameItem, setItemPriority,
+  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern, type TaskDoc, type Priority,
 } from "@lifeos/core";
 import { store } from "./store";
 
@@ -44,6 +44,11 @@ export async function renameTask(itemId: string, text: string): Promise<void> {
   const fresh = await store.get("items", itemId);
   if (!fresh) return;
   await store.put("items", renameItem(fresh, text, now()));
+}
+export async function changePriority(itemId: string, priority: Priority | undefined): Promise<void> {
+  const fresh = await store.get("items", itemId);
+  if (!fresh) return;
+  await store.put("items", setItemPriority(fresh, priority, now()));
 }
 export const reorder = (list: Item[], index: number, delta: -1 | 1) =>
   store.putMany("items", arrangeDay(moveWithin(list, index, delta), now()));

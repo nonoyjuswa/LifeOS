@@ -198,6 +198,11 @@ button.secondary { background: var(--line); }
 .area-task-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px; font-size: 0.82rem; cursor: default; overflow-wrap: anywhere; }
 .area-task-row input, .area-task-check input { width: 17px; height: 17px; accent-color: var(--area-color, var(--accent)); flex: none; margin: 1px 0 0; }
 .area-task-row.is-done .area-task-text { text-decoration: line-through; color: var(--muted); }
+.prio { font-size: 0.7rem; flex: none; margin-left: 6px; }
+.prio.high { color: var(--danger); }
+.prio.medium { color: #e3b341; }
+.due-tag { color: var(--muted); font-size: 0.72rem; margin-left: auto; white-space: nowrap; flex: none; }
+.due-tag.overdue { color: var(--danger); }
 .status-mark { display: inline-block; width: 20px; text-align: center; flex: none; font-size: 1rem; line-height: 1; }
 .status-mark.done { color: #3fb950; }
 .status-mark.today { color: #58a6ff; }

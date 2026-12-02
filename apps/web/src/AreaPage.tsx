@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { AREA_COLORS, findDoc, getTaskMark, type Area, type Item } from "@lifeos/core";
+import { AREA_COLORS, findDoc, getTaskMark, sortByUrgency, type Area, type Item } from "@lifeos/core";
 import { addAreaTask, changeDue, drop, editAreaColor, editAreaName, planItem, uncheckItem } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
@@ -47,7 +47,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
     !item.deletedAt && item.status !== "archived" &&
     (item.areaId === areaId || (!areaId && item.id === highlightId))
   );
-  const openTasks = tasks.filter((item) => item.status !== "done");
+  const openTasks = sortByUrgency(tasks.filter((item) => item.status !== "done"));
   const doneTasks = tasks.filter((item) => item.status === "done")
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const completed = doneTasks.length;

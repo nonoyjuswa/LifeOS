@@ -43,6 +43,32 @@ export function archivedAreas(areas: Area[]): Area[] {
   return sortAreas(areas.filter((a) => !a.deletedAt && a.archived));
 }
 
+export function sortByUrgency(items: Item[]): Item[] {
+  const priorityRank = { high: 0, medium: 1, low: 3 } as const;
+  return [...items].sort((a, b) => {
+    const aDone = a.status === "done";
+    const bDone = b.status === "done";
+    if (aDone !== bDone) return aDone ? 1 : -1;
+
+    if (aDone) {
+      return (a.completedAt ?? a.createdAt).localeCompare(b.completedAt ?? b.createdAt);
+    }
+
+    if (a.dueOn && b.dueOn) {
+      const byDue = a.dueOn.localeCompare(b.dueOn);
+      if (byDue) return byDue;
+    } else if (a.dueOn) {
+      return -1;
+    } else if (b.dueOn) {
+      return 1;
+    }
+
+    const aPriority = a.priority ? priorityRank[a.priority] : 2;
+    const bPriority = b.priority ? priorityRank[b.priority] : 2;
+    return aPriority - bPriority || a.createdAt.localeCompare(b.createdAt);
+  });
+}
+
 export function getAreaOverview(
   input: { areas: Area[]; items: Item[]; today: ISODate },
   doneDays = OVERVIEW_DONE_DAYS
@@ -56,10 +82,10 @@ export function getAreaOverview(
           return !!item.completedOn && item.completedOn >= firstDoneDate;
         }
         return item.status === "inbox" || item.status === "active";
-      })
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      });
+    const sortedItems = sortByUrgency(items);
     const done = items.filter((item) => item.status === "done").length;
-    return { area, items, open: items.length - done, done };
+    return { area, items: sortedItems, open: items.length - done, done };
   });
 }
 

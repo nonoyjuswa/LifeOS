@@ -11,6 +11,7 @@ import { MonthCalendar } from "./MonthCalendar";
 import { Concerns } from "./Concerns";
 import { StatusMark } from "./StatusMark";
 import { useTaskPanel } from "./TaskPanel";
+import { shortDate } from "./dates";
 
 const MOTIVATION = [
   "Small steps still move you forward.",
@@ -96,6 +97,19 @@ function AreaTaskRow({ item, today }: { item: Item; today: ISODate }) {
     <div className={`area-task-row${done ? " is-done" : ""}`}>
       <StatusMark item={item} today={today} />
       <button className="area-task-text" data-task-trigger onClick={() => openTask(item.id)}>{item.text}</button>
+      {(item.priority === "high" || item.priority === "medium") && (
+        <span
+          className={`prio ${item.priority}`}
+          title={item.priority === "high" ? "High priority" : "Medium priority"}
+        >
+          ▲
+        </span>
+      )}
+      {item.dueOn && (
+        <span className={`due-tag${!done && item.dueOn < today ? " overdue" : ""}`}>
+          {shortDate(item.dueOn)}
+        </span>
+      )}
     </div>
   );
 }

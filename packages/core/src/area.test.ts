@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
   activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
-  getArchivedTasks, getTaskMark,
+  getArchivedTasks, getTaskMark, sortByUrgency,
 } from "./area";
 import type { Area, Item, Recurrence } from "./types";
 
@@ -76,18 +76,33 @@ describe("getAreaOverview", () => {
     expect(overview).toEqual([{ area: area("empty", 0), items: [], open: 0, done: 0 }]);
   });
 
-  it("keeps done and open items in creation order", () => {
+  it("orders open items by urgency before done items", () => {
     const overview = getAreaOverview({
       areas: [area("a", 0)],
       items: [
-        task("later", { areaId: "a", createdAt: "2026-10-03" }),
+        task("later", { areaId: "a", dueOn: "2026-10-31", createdAt: "2026-10-03" }),
         task("done", { areaId: "a", status: "done", completedOn: today, createdAt: "2026-10-02" }),
-        task("earlier", { areaId: "a", createdAt: "2026-10-01" }),
+        task("earlier", { areaId: "a", dueOn: "2026-10-30", createdAt: "2026-10-01" }),
       ],
       today,
     });
-    expect(overview[0]!.items.map((item) => item.id)).toEqual(["earlier", "done", "later"]);
+    expect(overview[0]!.items.map((item) => item.id)).toEqual(["earlier", "later", "done"]);
     expect(overview[0]).toMatchObject({ open: 2, done: 1 });
+  });
+
+  it("returns area items in urgency order", () => {
+    const overview = getAreaOverview({
+      areas: [area("a", 0)],
+      items: [
+        task("done", {
+          areaId: "a", status: "done", completedOn: today, completedAt: "2026-10-29T10:00:00Z",
+        }),
+        task("later", { areaId: "a", dueOn: "2026-10-31" }),
+        task("urgent", { areaId: "a", dueOn: "2026-10-30", priority: "high" }),
+      ],
+      today,
+    });
+    expect(overview[0]!.items.map((item) => item.id)).toEqual(["urgent", "later", "done"]);
   });
 
   it("hides done items older than seven days and includes the boundary date", () => {
@@ -128,6 +143,73 @@ describe("getAreaOverview", () => {
     });
     expect(overview.map((box) => box.area.id)).toEqual(["active"]);
     expect(overview[0]!.items.map((item) => item.id)).toEqual(["visible"]);
+  });
+});
+
+describe("sortByUrgency", () => {
+  it("sorts overdue items before upcoming deadlines", () => {
+    const sorted = sortByUrgency([
+      task("upcoming", { dueOn: "2026-10-30" }),
+      task("overdue", { dueOn: "2026-10-28" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(["overdue", "upcoming"]);
+  });
+
+  it("sorts earlier deadlines before later deadlines", () => {
+    const sorted = sortByUrgency([
+      task("later", { dueOn: "2026-11-02" }),
+      task("earlier", { dueOn: "2026-10-30" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(["earlier", "later"]);
+  });
+
+  it("puts items without deadlines last", () => {
+    const sorted = sortByUrgency([
+      task("no-deadline"),
+      task("deadline", { dueOn: "2026-12-01" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(["deadline", "no-deadline"]);
+  });
+
+  it("uses priority to break deadline ties in high-to-low order with unset before low", () => {
+    const sorted = sortByUrgency([
+      task("low", { dueOn: "2026-10-30", priority: "low" }),
+      task("unset", { dueOn: "2026-10-30" }),
+      task("medium", { dueOn: "2026-10-30", priority: "medium" }),
+      task("high", { dueOn: "2026-10-30", priority: "high" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(["high", "medium", "unset", "low"]);
+  });
+
+  it("uses creation time as the final open-item tie-break", () => {
+    const sorted = sortByUrgency([
+      task("newer", { dueOn: "2026-10-30", priority: "high", createdAt: "2026-10-03" }),
+      task("older", { dueOn: "2026-10-30", priority: "high", createdAt: "2026-10-01" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(["older", "newer"]);
+  });
+
+  it("puts done items after open items and sorts done by completion time or creation time", () => {
+    const sorted = sortByUrgency([
+      task("done-late", { status: "done", completedAt: "2026-10-04", createdAt: "2026-10-01" }),
+      task("open", { dueOn: "2026-10-30" }),
+      task("done-fallback", { status: "done", createdAt: "2026-10-02" }),
+      task("done-middle", { status: "done", completedAt: "2026-10-03", createdAt: "2026-10-05" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual([
+      "open", "done-fallback", "done-middle", "done-late",
+    ]);
+  });
+
+  it("returns a new sorted array without mutating the input", () => {
+    const items = [
+      task("later", { dueOn: "2026-10-31" }),
+      task("earlier", { dueOn: "2026-10-30" }),
+    ];
+    const sorted = sortByUrgency(items);
+    expect(sorted).not.toBe(items);
+    expect(items.map((item) => item.id)).toEqual(["later", "earlier"]);
+    expect(sorted.map((item) => item.id)).toEqual(["earlier", "later"]);
   });
 });
 

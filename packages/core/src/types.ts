@@ -1,6 +1,7 @@
 export type ISODate = string;   // "2026-10-29" (local day)
 export type ISOTime = string;   // "08:00"
 export type Timestamp = string; // UTC instant
+export type Priority = "high" | "medium" | "low";
 
 export type Base = {
   id: string;
@@ -13,6 +14,7 @@ export type Item = Base & {
   text: string;
   status: "inbox" | "active" | "done" | "archived";
   source: "quick" | "share" | "app" | "import";
+  priority?: Priority;
   notes?: string;
   scheduledFor?: ISODate;
   scheduledTime?: ISOTime;
