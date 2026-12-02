@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import {
   getCalendarMonth, monthGrid, monthStart, shiftMonth,
@@ -18,7 +18,13 @@ export function MonthCalendar({
   const { openTask } = useTaskPanel();
   const [month, setMonth] = useState(() => monthStart(today));
   const [expanded, setExpanded] = useState<ISODate | null>(null);
+  const [gridHeight, setGridHeight] = useState(0);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const grid = monthGrid(month);
+  const rows = grid.length / 7;
+  const rowHeight = (gridHeight - 24) / rows;
+  const chipsPerCell = Math.max(1, Math.min(8, Math.floor((rowHeight - 24) / 22)));
   const chipsByDay = getCalendarMonth({
     items, areas, month, today,
     from: grid[0]!.date, to: grid[grid.length - 1]!.date,
@@ -26,6 +32,28 @@ export function MonthCalendar({
   const monthLabel = new Date(`${month}T00:00:00`).toLocaleDateString([], {
     month: "long", year: "numeric",
   });
+
+  useEffect(() => {
+    const element = gridRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(() => setGridHeight(element.clientHeight));
+    observer.observe(element);
+    setGridHeight(element.clientHeight);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (expanded === null) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !popoverRef.current?.contains(event.target)) {
+        setExpanded(null);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [expanded]);
 
   return (
     <section className="calendar-card">
@@ -37,17 +65,22 @@ export function MonthCalendar({
           <button aria-label="Next month" onClick={() => { setMonth(shiftMonth(month, 1)); setExpanded(null); }}>›</button>
         </div>
       </header>
-      <div className="month-grid">
+      <div
+        ref={gridRef}
+        className="month-grid"
+        style={{ "--rows": rows } as React.CSSProperties}
+      >
         {WEEKDAYS.map((day) => <div key={day} className="month-dow">{day}</div>)}
         {grid.map(({ date, inMonth }, index) => {
           const chips = chipsByDay.get(date) ?? [];
-          const shown = expanded === date ? chips : chips.slice(0, 3);
+          const shown = chips.length <= chipsPerCell ? chips : chips.slice(0, chipsPerCell - 1);
           const remaining = chips.length - shown.length;
           const col = index % 7;
+          const isExpanded = expanded === date;
           return (
             <div
               key={date}
-              className={`month-day${date === today ? " is-today" : ""}${!inMonth ? " is-outside" : ""}${date < today ? " is-past" : ""}`}
+              className={`month-day${date === today ? " is-today" : ""}${!inMonth ? " is-outside" : ""}${date < today ? " is-past" : ""}${col >= 4 ? " pop-right" : ""}`}
             >
               <span className="month-date">{Number(date.slice(8))}</span>
               <div className="day-chips">
@@ -63,15 +96,32 @@ export function MonthCalendar({
                     {chip.part === "single" || chip.part === "start" || col === 0 ? chip.label : "\u00a0"}
                   </button>
                 ))}
-                {remaining > 0 && (
+                {remaining > 0 && !isExpanded && (
                   <button className="more-chips" onClick={() => setExpanded(date)}>
                     +{remaining} more
                   </button>
                 )}
-                {expanded === date && chips.length > 3 && (
-                  <button className="more-chips" onClick={() => setExpanded(null)}>Show less</button>
-                )}
               </div>
+              {isExpanded && (
+                <div ref={popoverRef} className="day-pop">
+                  {chips.map((chip) => (
+                    <button
+                      key={chip.itemId}
+                      className={`calendar-chip${chip.done ? " is-done" : ""}${chip.overdue ? " is-overdue" : ""}`}
+                      data-task-trigger
+                      style={{ "--chip-color": chip.color } as React.CSSProperties}
+                      title={chip.label}
+                      onClick={() => {
+                        setExpanded(null);
+                        openTask(chip.itemId);
+                      }}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                  <button className="more-chips" onClick={() => setExpanded(null)}>Close</button>
+                </div>
+              )}
             </div>
           );
         })}

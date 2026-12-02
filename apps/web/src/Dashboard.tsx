@@ -13,8 +13,6 @@ import { StatusMark } from "./StatusMark";
 import { useTaskPanel } from "./TaskPanel";
 import { shortDate } from "./dates";
 
-const AREA_TILE_LIMIT = 4;
-
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
@@ -159,7 +157,6 @@ export function Dashboard({ onOpenArea }: {
   const snap = useSnapshot();
   const today = useToday();
   const [quoteIndex, setQuoteIndex] = useState(() => pickQuote(QUOTES.length));
-  const [showAllAreas, setShowAllAreas] = useState(false);
   if (!snap) return <p className="empty">Loading…</p>;
 
   const stats = getDashboardStats({ items: snap.items, today });
@@ -205,23 +202,20 @@ export function Dashboard({ onOpenArea }: {
         />
         <section className="areas-panel">
           <header className="panel-heading"><h2>Your areas</h2><span>{boxes.length}</span></header>
-          <div className="area-tiles">
-            {(showAllAreas ? boxes : boxes.slice(0, AREA_TILE_LIMIT)).map((box) => (
-              <AreaBox
-                key={box.area.id}
-                box={box}
-                today={today}
-                areas={snap.areas}
-                onOpenArea={onOpenArea}
-              />
-            ))}
-            <AddAreaTile areas={snap.areas} />
+          <div className="areas-scroll">
+            <div className="area-tiles">
+              {boxes.map((box) => (
+                <AreaBox
+                  key={box.area.id}
+                  box={box}
+                  today={today}
+                  areas={snap.areas}
+                  onOpenArea={onOpenArea}
+                />
+              ))}
+              <AddAreaTile areas={snap.areas} />
+            </div>
           </div>
-          {boxes.length > AREA_TILE_LIMIT && (
-            <button className="areas-more" onClick={() => setShowAllAreas(!showAllAreas)}>
-              {showAllAreas ? "Show fewer" : `View all areas (${boxes.length})`}
-            </button>
-          )}
         </section>
         <Concerns />
       </div>
