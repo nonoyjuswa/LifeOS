@@ -163,10 +163,15 @@ button.secondary { background: var(--line); }
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .calendar-card, .areas-panel, .concerns-card { background: rgba(22, 27, 34, 0.96); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); padding: 16px; min-width: 0; }
 .calendar-head, .concerns-head, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.calendar-head { flex-wrap: wrap; }
 .calendar-head h2, .panel-heading h2, .concerns-head h2 { margin: 0; font-size: 1rem; }
-.calendar-nav { display: flex; align-items: center; gap: 10px; }
-.calendar-nav strong { min-width: 9.5em; text-align: center; font-size: 0.9rem; }
+.calendar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.calendar-view-toggle { display: flex; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.calendar-view-toggle button { background: transparent; color: var(--muted); padding: 5px 8px; font-size: 0.75rem; }
+.calendar-view-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--text); }
+.calendar-nav { display: flex; align-items: center; gap: 4px; }
 .calendar-nav button { background: var(--line); padding: 5px 12px; font-size: 1.2rem; line-height: 1; }
+.calendar-today { background: var(--line); padding: 6px 9px; font-size: 0.75rem; }
 .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; }
 .month-dow { text-align: center; color: var(--muted); font-size: 0.7rem; padding: 3px 0; }
 .month-day, .month-pad { min-width: 0; min-height: 80px; background: #111820; border: 1px solid #252c35; border-radius: 8px; padding: 5px; }
@@ -201,6 +206,7 @@ button.secondary { background: var(--line); }
 .areas-panel { padding: 16px; }
 .panel-heading { margin-bottom: 12px; }
 .panel-heading > span { color: var(--muted); font-size: 0.8rem; }
+.areas-filtered { margin: -4px 0 8px; color: var(--muted); font-size: 0.75rem; }
 .area-tiles { display: block; column-width: 250px; column-gap: 12px; }
 .area-tile, .area-add-tile { min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 140ms ease, box-shadow 140ms ease; }
 .area-tile, .area-add-tile { break-inside: avoid; margin-bottom: 12px; }

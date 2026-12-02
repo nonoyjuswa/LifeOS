@@ -24,6 +24,25 @@ export function splitBoxItems(items: Item[], today: ISODate): { visible: Item[];
   };
 }
 
+export function isTaskInRange(item: Item, from: ISODate, to: ISODate, today: ISODate): boolean {
+  if (item.deletedAt || item.status === "archived") return false;
+  if (item.status === "done") {
+    return !!item.completedOn && item.completedOn >= from && item.completedOn <= to;
+  }
+  if (item.status !== "inbox" && item.status !== "active") return false;
+
+  const dueOn = item.dueOn;
+  const deadlineOverlaps = !!dueOn && (
+    item.startOn && item.startOn <= dueOn
+      ? item.startOn <= to && dueOn >= from
+      : dueOn >= from && dueOn <= to
+  );
+  const scheduledInRange = !!item.scheduledFor &&
+    item.scheduledFor >= from && item.scheduledFor <= to;
+  const overdueThisWeek = !!dueOn && dueOn < from && today >= from && today <= to;
+  return deadlineOverlaps || scheduledInRange || overdueThisWeek;
+}
+
 export const AREA_COLORS = [
   "#58a6ff", "#39d353", "#d2a8ff", "#f0883e", "#f778ba", "#e3b341", "#22d3ee", "#8b949e",
 ];
@@ -70,7 +89,7 @@ export function sortByUrgency(items: Item[]): Item[] {
 }
 
 export function getAreaOverview(
-  input: { areas: Area[]; items: Item[]; today: ISODate },
+  input: { areas: Area[]; items: Item[]; today: ISODate; range?: { from: ISODate; to: ISODate } },
   doneDays = OVERVIEW_DONE_DAYS
 ): AreaBox[] {
   const firstDoneDate = addDays(input.today, 1 - doneDays);
@@ -78,6 +97,9 @@ export function getAreaOverview(
     const items = input.items
       .filter((item) => {
         if (item.deletedAt || item.areaId !== area.id) return false;
+        if (input.range) {
+          return isTaskInRange(item, input.range.from, input.range.to, input.today);
+        }
         if (item.status === "done") {
           return !!item.completedOn && item.completedOn >= firstDoneDate;
         }

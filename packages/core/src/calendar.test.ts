@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { getCalendarMonth, getDashboardStats, monthDays, monthGrid, monthStart, shiftMonth, shortLabel } from "./calendar";
+import {
+  getCalendarMonth, getDashboardStats, monthDays, monthGrid, monthStart,
+  shiftMonth, shiftWeek, shortLabel, weekDays, weekStart,
+} from "./calendar";
 import type { Area, Item } from "./types";
 
 const stamp = "2026-10-01T10:00:00Z";
@@ -19,6 +22,20 @@ describe("calendar date helpers", () => {
     expect(shiftMonth("2026-11-01", 1)).toBe("2026-12-01");
     expect(shiftMonth("2026-01-01", -1)).toBe("2025-12-01");
     expect(monthDays("2026-02-01")).toHaveLength(28);
+  });
+
+  it("provides Sunday-start week dates and shifts across month and year boundaries", () => {
+    expect(weekStart("2026-11-15")).toBe("2026-11-15");
+    expect(weekStart("2026-11-16")).toBe("2026-11-15");
+    expect(weekStart("2026-11-21")).toBe("2026-11-15");
+    expect(weekDays("2026-11-18")).toEqual([
+      "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18",
+      "2026-11-19", "2026-11-20", "2026-11-21",
+    ]);
+    expect(weekDays("2026-11-18")).toHaveLength(7);
+    expect(shiftWeek("2026-11-29", 1)).toBe("2026-12-06");
+    expect(shiftWeek("2026-12-27", 1)).toBe("2027-01-03");
+    expect(shiftWeek("2027-01-03", -1)).toBe("2026-12-27");
   });
 
   it("builds Sunday-first month grids with neighboring dates", () => {

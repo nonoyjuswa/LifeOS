@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createArea, renameArea, archiveArea, restoreArea, reorderAreas,
   activeAreas, archivedAreas, planCategoryMigration, legacyAreaId, getAreaOverview, splitBoxItems,
-  getArchivedTasks, getTaskMark, sortByUrgency,
+  getArchivedTasks, getTaskMark, isTaskInRange, sortByUrgency,
 } from "./area";
 import type { Area, Item, Recurrence } from "./types";
 
@@ -143,6 +143,60 @@ describe("getAreaOverview", () => {
     });
     expect(overview.map((box) => box.area.id)).toEqual(["active"]);
     expect(overview[0]!.items.map((item) => item.id)).toEqual(["visible"]);
+  });
+
+  it("uses the supplied range for done and open items without the rolling done window", () => {
+    const overview = getAreaOverview({
+      areas: [area("a", 0)],
+      today: "2026-10-29",
+      range: { from: "2026-10-01", to: "2026-10-25" },
+      items: [
+        task("done-in-range", { areaId: "a", status: "done", completedOn: "2026-10-02" }),
+        task("done-out-of-range", { areaId: "a", status: "done", completedOn: "2026-10-28" }),
+        task("scheduled", { areaId: "a", scheduledFor: "2026-10-17" }),
+        task("deadline", { areaId: "a", startOn: "2026-10-20", dueOn: "2026-10-30" }),
+        task("unfiled", { scheduledFor: "2026-10-17" }),
+      ],
+    });
+    expect(overview[0]!.items.map((item) => item.id)).toEqual([
+      "deadline", "scheduled", "done-in-range",
+    ]);
+    expect(overview[0]).toMatchObject({ open: 2, done: 1 });
+  });
+});
+
+describe("isTaskInRange", () => {
+  const from = "2026-10-12";
+  const to = "2026-10-18";
+  const today = "2026-10-15";
+
+  it("matches inclusive deadline spans and treats a reversed span as its due date only", () => {
+    expect(isTaskInRange(task("start", { startOn: "2026-10-10", dueOn: from }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("overlap", { startOn: "2026-10-17", dueOn: "2026-10-20" }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("outside", { startOn: "2026-10-19", dueOn: "2026-10-20" }), from, to, today)).toBe(false);
+    expect(isTaskInRange(task("reversed-in", { startOn: "2026-10-20", dueOn: to }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("reversed-out", { startOn: "2026-10-20", dueOn: "2026-10-19" }), from, to, today)).toBe(false);
+  });
+
+  it("matches scheduled dates and completion dates inclusively", () => {
+    expect(isTaskInRange(task("scheduled", { scheduledFor: to }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("scheduled-out", { scheduledFor: "2026-10-19" }), from, to, today)).toBe(false);
+    expect(isTaskInRange(task("inbox-scheduled", { status: "inbox", scheduledFor: from }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("done", { status: "done", completedOn: from }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("done-end", { status: "done", completedOn: to }), from, to, today)).toBe(true);
+    expect(isTaskInRange(task("done-out", { status: "done", completedOn: "2026-10-19" }), from, to, today)).toBe(false);
+  });
+
+  it("includes overdue tasks only when today falls within the range", () => {
+    const overdue = task("overdue", { dueOn: "2026-10-11" });
+    expect(isTaskInRange(overdue, from, to, today)).toBe(true);
+    expect(isTaskInRange(overdue, from, to, "2026-10-19")).toBe(false);
+    expect(isTaskInRange(task("undated"), from, to, today)).toBe(false);
+  });
+
+  it("excludes archived and deleted tasks", () => {
+    expect(isTaskInRange(task("archived", { status: "archived", dueOn: from }), from, to, today)).toBe(false);
+    expect(isTaskInRange(task("deleted", { dueOn: from, deletedAt: now }), from, to, today)).toBe(false);
   });
 });
 

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type React from "react";
 import {
-  AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES, splitBoxItems,
+  addDays, AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES,
+  splitBoxItems, weekStart,
   type Area, type AreaBox as AreaBoxData, type ISODate, type Item,
 } from "@lifeos/core";
 import { editAreaColor, newArea } from "./actions";
@@ -21,12 +22,13 @@ function greeting(): string {
 }
 
 function AreaBox({
-  box, today, areas, onOpenArea,
+  box, today, areas, onOpenArea, filtered,
 }: {
   box: AreaBoxData;
   today: ISODate;
   areas: Area[];
   onOpenArea: (areaId: string, itemId?: string) => void;
+  filtered: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [showDone, setShowDone] = useState(false);
@@ -45,7 +47,7 @@ function AreaBox({
         <span style={{ width: `${progress}%` }} />
       </div>
       {visible.length === 0 && folded.length === 0 ? (
-        <p className="area-empty">No tasks yet.</p>
+        <p className="area-empty">{filtered ? "Nothing this week." : "No tasks yet."}</p>
       ) : (
         <div className="area-task-list">
           {shown.map((item) => <AreaTaskRow key={item.id} item={item} today={today} />)}
@@ -157,10 +159,16 @@ export function Dashboard({ onOpenArea }: {
   const snap = useSnapshot();
   const today = useToday();
   const [quoteIndex, setQuoteIndex] = useState(() => pickQuote(QUOTES.length));
+  const [view, setView] = useState<"month" | "week">("month");
+  const [anchor, setAnchor] = useState<ISODate>(() => today);
   if (!snap) return <p className="empty">Loading…</p>;
 
   const stats = getDashboardStats({ items: snap.items, today });
-  const boxes = getAreaOverview({ areas: snap.areas, items: snap.items, today });
+  const firstDayOfWeek = weekStart(anchor);
+  const range = view === "week"
+    ? { from: firstDayOfWeek, to: addDays(firstDayOfWeek, 6) }
+    : undefined;
+  const boxes = getAreaOverview({ areas: snap.areas, items: snap.items, today, range });
   const quote = QUOTES[quoteIndex]!;
   const showAnotherQuote = () => setQuoteIndex(pickQuote(QUOTES.length, quoteIndex));
 
@@ -199,9 +207,18 @@ export function Dashboard({ onOpenArea }: {
           items={snap.items}
           areas={snap.areas}
           today={today}
+          view={view}
+          anchor={anchor}
+          onViewChange={setView}
+          onAnchorChange={setAnchor}
         />
         <section className="areas-panel">
           <header className="panel-heading"><h2>Your areas</h2><span>{boxes.length}</span></header>
+          {range && (
+            <p className="areas-filtered">
+              Week of {shortDate(range.from)} – {shortDate(range.to)} · filtered
+            </p>
+          )}
           <div className="areas-scroll">
             <div className="area-tiles">
               {boxes.map((box) => (
@@ -211,6 +228,7 @@ export function Dashboard({ onOpenArea }: {
                   today={today}
                   areas={snap.areas}
                   onOpenArea={onOpenArea}
+                  filtered={!!range}
                 />
               ))}
               <AddAreaTile areas={snap.areas} />

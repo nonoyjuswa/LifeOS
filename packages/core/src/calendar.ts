@@ -14,6 +14,19 @@ export type CalendarChip = {
 
 export const monthStart = (date: ISODate): ISODate => `${date.slice(0, 7)}-01`;
 
+export function weekStart(date: ISODate): ISODate {
+  return addDays(date, -dayOfWeek(date));
+}
+
+export function weekDays(date: ISODate): ISODate[] {
+  const start = weekStart(date);
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+export function shiftWeek(date: ISODate, delta: number): ISODate {
+  return addDays(weekStart(date), delta * 7);
+}
+
 export function shiftMonth(start: ISODate, delta: number): ISODate {
   const [year, month] = start.split("-").map(Number);
   return new Date(Date.UTC(year!, month! - 1 + delta, 1)).toISOString().slice(0, 10);
