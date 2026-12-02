@@ -10,9 +10,67 @@ export const DOC_TEMPLATES: { id: "blank" | "checklist" | "prd"; label: string; 
   {
     id: "prd",
     label: "PRD",
-    body: "## Problem\n\n## Outcome\n\n## Scope\n\n## Out of scope\n\n## Steps\n\n- [ ] \n\n## Risks\n\n## Done when\n\n- [ ] ",
+    body: "## Problem\n\n## Outcome\n\n## Scope\n\n## Out of scope\n\n## Steps\n\n## Risks\n\n## Done when\n\n",
   },
 ];
+
+export function omitEmptySections(markdown: string): string {
+  const lines = markdown.split("\n");
+  const headings: { line: number; level: number }[] = [];
+  let fence: { character: string; length: number } | undefined;
+
+  for (let line = 0; line < lines.length; line++) {
+    const text = lines[line]!;
+    const fenceMarker = /^ {0,3}(`{3,}|~{3,})/.exec(text)?.[1];
+    if (fence) {
+      if (new RegExp(`^ {0,3}${fence.character}{${fence.length},}[ \\t]*$`).test(text)) {
+        fence = undefined;
+      }
+      continue;
+    }
+    if (fenceMarker) {
+      fence = { character: fenceMarker[0]!, length: fenceMarker.length };
+      continue;
+    }
+
+    const heading = /^ {0,3}(#{1,6})(?:[ \t]+.*|[ \t]*)$/.exec(text);
+    if (heading) headings.push({ line, level: heading[1]!.length });
+  }
+
+  if (headings.length === 0) return markdown;
+
+  const headingByLine = new Set(headings.map((heading) => heading.line));
+  const emptyLines = new Set<number>();
+  for (let index = 0; index < headings.length; index++) {
+    const heading = headings[index]!;
+    const next = headings.slice(index + 1).find((candidate) => candidate.level <= heading.level);
+    const end = next?.line ?? lines.length;
+    const hasContent = lines.slice(heading.line + 1, end).some(
+      (line, offset) => !headingByLine.has(heading.line + 1 + offset) && line.trim().length > 0
+    );
+    if (!hasContent) emptyLines.add(heading.line);
+  }
+
+  if (emptyLines.size === 0) return markdown;
+
+  const filtered = lines.filter((_, index) => !emptyLines.has(index));
+  const collapsed: string[] = [];
+  let blanks: string[] = [];
+  const flushBlanks = () => {
+    collapsed.push(...(blanks.length >= 3 ? blanks.slice(0, 1) : blanks));
+    blanks = [];
+  };
+  for (const line of filtered) {
+    if (line.trim().length === 0) {
+      blanks.push(line);
+    } else {
+      flushBlanks();
+      collapsed.push(line);
+    }
+  }
+  flushBlanks();
+  return collapsed.join("\n");
+}
 
 export function saveDoc(itemId: string, body: string, now: Timestamp, existing?: TaskDoc): TaskDoc {
   if (!existing) {
@@ -44,10 +102,11 @@ export function toggleChecklistLine(body: string, lineIndex: number): string {
 export function docFile(title: string, body: string): { filename: string; content: string } {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
   const filename = `${slug || "task"}.md`;
-  const firstNonEmptyLine = body.split("\n").find((line) => line.trim().length > 0);
+  const cleanedBody = omitEmptySections(body);
+  const firstNonEmptyLine = cleanedBody.split("\n").find((line) => line.trim().length > 0);
   const content = firstNonEmptyLine?.startsWith("# ")
-    ? body
-    : `# ${title}\n\n${body}`;
+    ? cleanedBody
+    : `# ${title}\n\n${cleanedBody}`;
 
   return { filename, content: `${content.replace(/(?:\r?\n)+$/, "")}\n` };
 }

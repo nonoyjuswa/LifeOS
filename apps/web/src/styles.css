@@ -457,10 +457,21 @@ button.secondary { background: var(--line); }
 .note-editor pre code { padding: 0; }
 .note-editor a { color: #58a6ff; }
 .note-editor hr { border: 0; border-top: 1px solid var(--line); }
-.note-editor ul[data-type="taskList"] { list-style: none; padding-left: 0; }
-.note-editor li[data-type="taskItem"] { display: flex; gap: 8px; align-items: flex-start; }
-.note-editor li[data-type="taskItem"] input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
-.note-editor li[data-type="taskItem"][data-checked="true"] > div { text-decoration: line-through; color: var(--muted); }
+.note-editor ul[data-type="taskList"] { list-style: none; padding: 0; margin: 0.25em 0; }
+.note-editor ul[data-type="taskList"] > li[data-checked] { display: flex; align-items: flex-start; gap: 8px; }
+.note-editor ul[data-type="taskList"] > li[data-checked] > label { flex: none; display: flex; margin-top: 0.35em; user-select: none; }
+.note-editor ul[data-type="taskList"] > li[data-checked] > label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.note-editor ul[data-type="taskList"] > li[data-checked] > div { flex: 1; min-width: 0; }
+.note-editor ul[data-type="taskList"] > li[data-checked] > div > p:first-child { margin: 0; }
+.note-editor ul[data-type="taskList"] > li[data-checked="true"] > div > p { text-decoration: line-through; color: var(--muted); }
+.section-hint, .has-hint::before { color: var(--muted); font-size: 1rem; font-style: italic; }
+.section-hint { cursor: pointer; }
+.has-hint::before { content: attr(data-hint); float: left; height: 0; pointer-events: none; }
 .note-editor .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--muted);

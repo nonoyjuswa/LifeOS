@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  DOC_TEMPLATES, deleteDoc, docFile, docIdFor, findDoc, saveDoc, toggleChecklistLine,
+  DOC_TEMPLATES, deleteDoc, docFile, docIdFor, findDoc, omitEmptySections, saveDoc, toggleChecklistLine,
 } from "./doc";
 import type { TaskDoc } from "./types";
 
@@ -97,6 +97,45 @@ describe("docFile", () => {
     });
     expect(docFile("Task", "# Existing\n\nBody\n\n").content).toBe("# Existing\n\nBody\n");
   });
+
+  it("exports an unfilled PRD as just its title and keeps filled section headings", () => {
+    const prd = DOC_TEMPLATES.find((template) => template.id === "prd")!.body;
+    expect(docFile("Plan", prd).content).toBe("# Plan\n");
+    const filled = prd.replace("## Problem\n\n", "## Problem\n\nA clear problem.\n\n");
+    expect(docFile("Plan", filled).content).toBe("# Plan\n\n## Problem\n\nA clear problem.\n");
+  });
+});
+
+describe("omitEmptySections", () => {
+  it("removes empty headings and collapses excess blank lines", () => {
+    const result = omitEmptySections("## Empty\n\n\n\n## Filled\n\nText");
+    expect(result).not.toContain("## Empty");
+    expect(result).toContain("## Filled");
+    expect(result).not.toMatch(/\n{4,}/);
+  });
+
+  it("keeps a filled heading and a heading with a filled sub-section", () => {
+    expect(omitEmptySections("## Filled\nText")).toContain("## Filled");
+    const nested = omitEmptySections("## Parent\n### Child\nText");
+    expect(nested).toContain("## Parent");
+    expect(nested).toContain("### Child");
+  });
+
+  it("does not treat heading-like lines inside fenced code as headings", () => {
+    const markdown = "## Example\n\n```\n# not a heading\n```\n";
+    expect(omitEmptySections(markdown)).toBe(markdown);
+  });
+
+  it("removes a trailing empty heading", () => {
+    const result = omitEmptySections("## Filled\nText\n\n## Empty");
+    expect(result).toContain("## Filled");
+    expect(result).not.toContain("## Empty");
+  });
+
+  it("leaves text with no headings unchanged", () => {
+    const markdown = "Plain text\n\n\n\nmore plain text";
+    expect(omitEmptySections(markdown)).toBe(markdown);
+  });
 });
 
 describe("DOC_TEMPLATES", () => {
@@ -106,6 +145,6 @@ describe("DOC_TEMPLATES", () => {
     for (const heading of ["Problem", "Outcome", "Scope", "Out of scope", "Steps", "Risks", "Done when"]) {
       expect(prd.body).toContain(`## ${heading}\n\n`);
     }
-    expect(prd.body.match(/- \[ \] /g)).toHaveLength(2);
+    expect(prd.body.match(/- \[ \] /g)).toBeNull();
   });
 });
