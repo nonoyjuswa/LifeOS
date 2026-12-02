@@ -396,34 +396,50 @@ button.secondary { background: var(--line); }
 .doc-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .doc-templates p { flex-basis: 100%; margin: 0; color: var(--muted); }
 .doc-templates button { background: var(--line); padding: 6px 12px; font-size: 0.85rem; }
-.doc-editor {
+.note-editor { flex: 1; min-height: 0; overflow: auto; }
+.note-editor .ProseMirror {
   width: 100%;
-  flex: 1;
-  min-height: 0;
-  resize: none;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  tab-size: 2;
+  outline: none;
+  border: 0;
+  background: transparent;
+  min-height: 40vh;
+  font-size: 1rem;
+  line-height: 1.65;
 }
-.doc-split { display: grid; grid: minmax(0, 1fr) / 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
-.doc-split .doc-editor, .doc-preview { min-height: 0; overflow: auto; }
-.doc-preview { overflow-wrap: anywhere; min-width: 0; flex: 1; }
-.doc-preview h1, .doc-preview h2, .doc-preview h3 { margin: 1em 0 0.5em; }
-.doc-preview p { margin: 0.75em 0; }
-.doc-preview ul, .doc-preview ol { padding-left: 1.6em; }
-.doc-preview blockquote { margin: 0.75em 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--muted); }
-.doc-preview code, .doc-preview pre { background: var(--bg); padding: 2px 4px; border-radius: 4px; }
-.doc-preview pre { padding: 10px; overflow-x: auto; }
-.doc-preview pre code { padding: 0; }
-.doc-preview table { border-collapse: collapse; }
-.doc-preview th, .doc-preview td { border: 1px solid var(--line); padding: 5px 8px; }
-.doc-preview a { color: #58a6ff; }
-.doc-preview li.task-list-item { list-style: none; margin-left: -1.2em; }
-.doc-preview input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin-right: 8px; cursor: pointer; }
-
-@media (max-width: 1100px) {
-  .doc-split { grid-template-columns: 1fr; }
+.note-editor h1, .note-editor h2, .note-editor h3 {
+  font-weight: 700;
+  margin: 1.2em 0 0.3em;
+}
+.note-editor h1 { font-size: 1.9rem; }
+.note-editor h2 { font-size: 1.5rem; }
+.note-editor h3 { font-size: 1.25rem; }
+.note-editor p { margin: 0.25em 0; }
+.note-editor ul, .note-editor ol { padding-left: 1.4em; }
+.note-editor blockquote { margin: 0.75em 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--muted); }
+.note-editor code, .note-editor pre { background: var(--bg); padding: 2px 4px; border-radius: 4px; }
+.note-editor pre { padding: 10px; overflow-x: auto; }
+.note-editor pre code { padding: 0; }
+.note-editor a { color: #58a6ff; }
+.note-editor hr { border: 0; border-top: 1px solid var(--line); }
+.note-editor ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.note-editor li[data-type="taskItem"] { display: flex; gap: 8px; align-items: flex-start; }
+.note-editor li[data-type="taskItem"] input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.note-editor li[data-type="taskItem"][data-checked="true"] > div { text-decoration: line-through; color: var(--muted); }
+.note-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.doc-source {
+  width: 100%;
+  min-height: 50vh;
+  font-family: ui-monospace, Consolas, monospace;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
 }
 @media (max-width: 900px) {
   .task-drawer { width: 100vw; min-width: 0; padding-top: env(safe-area-inset-top); }

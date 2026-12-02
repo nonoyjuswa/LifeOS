@@ -1,19 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import Markdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import type { Editor } from "@tiptap/core";
 import {
-  DOC_TEMPLATES, docFile, getTaskMark, toggleChecklistLine, type Area, type Item, type TaskDoc,
+  DOC_TEMPLATES, docFile, getTaskMark, type Area, type Item, type TaskDoc,
 } from "@lifeos/core";
 import { changeDeadline, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
 import { AreaPicker } from "./AreaPicker";
 import { downloadText } from "./download";
+import { NoteEditor } from "./NoteEditor";
 import { StatusMark } from "./StatusMark";
 import { useToday } from "./useToday";
 
-const ChecklistLineContext = createContext<number | undefined>(undefined);
-
-type Mode = "edit" | "split" | "preview";
+type View = "page" | "source";
 type SaveStatus = "" | "Saving…" | "Saved" | "Couldn't save";
 
 export function DocPanel({ item, doc, areas, onClose }: {
@@ -27,7 +25,8 @@ export function DocPanel({ item, doc, areas, onClose }: {
   const [deadlineOpen, setDeadlineOpen] = useState(false);
   const [deadlineError, setDeadlineError] = useState("");
   const [draft, setDraft] = useState(initialBody);
-  const [mode, setMode] = useState<Mode>("edit");
+  const [view, setView] = useState<View>("page");
+  const [editorKey, setEditorKey] = useState(0);
   const [started, setStarted] = useState(false);
   const [status, setStatus] = useState<SaveStatus>("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,6 +38,8 @@ export function DocPanel({ item, doc, areas, onClose }: {
   const flushing = useRef<Promise<void> | undefined>(undefined);
   const flushRequested = useRef(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<Editor | null>(null);
+  const focusEditorOnReady = useRef(false);
   const today = useToday();
   const mark = getTaskMark(item, today);
   const area = areas.find((candidate) => candidate.id === item.areaId);
@@ -165,47 +166,11 @@ export function DocPanel({ item, doc, areas, onClose }: {
   }
 
   function chooseTemplate(body: string) {
+    update(body);
     setStarted(true);
-    if (body) {
-      update(body);
-      void flush();
-    }
-  }
-
-  const components: Components = {
-    a: ({ href, title, children }) => (
-      <a href={href} title={title} target="_blank" rel="noopener noreferrer">{children}</a>
-    ),
-    li: ({ node, className, children, ...props }) => {
-      const line = node?.position?.start.line;
-      const element = <li {...props} className={className}>{children}</li>;
-      if (!className?.split(/\s+/).includes("task-list-item") || line === undefined) return element;
-      return (
-        <ChecklistLineContext.Provider value={line - 1}>
-          {element}
-        </ChecklistLineContext.Provider>
-      );
-    },
-    input: ({ type, checked }) => {
-      const lineFromContext = useContext(ChecklistLineContext);
-      if (type !== "checkbox") return <input type={type} />;
-      return (
-        <input
-          type="checkbox"
-          checked={Boolean(checked)}
-          onChange={() => {
-            if (lineFromContext !== undefined) {
-              update(toggleChecklistLine(latest.current, lineFromContext));
-            }
-          }}
-        />
-      );
-    },
-  };
-
-  function preview() {
-    if (!draft) return <p className="empty">Nothing written yet.</p>;
-    return <div className="doc-preview"><Markdown remarkPlugins={[remarkGfm]} components={components}>{draft}</Markdown></div>;
+    setView("page");
+    setEditorKey((key) => key + 1);
+    void flush();
   }
 
   function formatDeadlineDate(value: string): string {
@@ -221,6 +186,30 @@ export function DocPanel({ item, doc, areas, onClose }: {
       ? `${formatDeadlineDate(item.startOn)} → ${formatDeadlineDate(item.dueOn)}`
       : formatDeadlineDate(item.dueOn)
     : "Empty";
+
+  function startWriting() {
+    setStarted(true);
+    if (view === "source") {
+      focusEditorOnReady.current = true;
+      editorRef.current = null;
+      setEditorKey((key) => key + 1);
+      setView("page");
+    } else if (editorRef.current) {
+      editorRef.current.commands.focus("start");
+    } else {
+      focusEditorOnReady.current = true;
+    }
+  }
+
+  function toggleView() {
+    if (view === "page") {
+      editorRef.current = null;
+      setView("source");
+    } else {
+      setEditorKey((key) => key + 1);
+      setView("page");
+    }
+  }
 
   return (
     <div className="doc-panel">
@@ -239,6 +228,9 @@ export function DocPanel({ item, doc, areas, onClose }: {
             <details className="panel-menu">
               <summary aria-label="Task menu">⋯</summary>
               <div className="panel-menu-content">
+                <button type="button" onClick={toggleView}>
+                  {view === "page" ? "Source" : "Page view"}
+                </button>
                 <button
                   type="button"
                   disabled={!draft}
@@ -280,6 +272,7 @@ export function DocPanel({ item, doc, areas, onClose }: {
             if (event.key === "Enter") {
               event.preventDefault();
               const input = event.currentTarget;
+              startWriting();
               void flush().then(() => input.blur());
             }
             if (event.key === "Escape") {
@@ -374,38 +367,36 @@ export function DocPanel({ item, doc, areas, onClose }: {
           </div>
         </div>
         <hr className="doc-divider" />
-        <div className="doc-modes">
-          <button type="button" onClick={() => setMode("edit")}>Edit</button>
-          <button type="button" onClick={() => setMode("split")}>Split</button>
-          <button type="button" onClick={() => setMode("preview")}>Preview</button>
-        </div>
         {!doc && draft.trim() === "" && !started ? (
           <div className="doc-templates">
-            <p>Start from a template</p>
-            {DOC_TEMPLATES.map((template) => (
+            <p>Press Enter to start writing, or start from:</p>
+            {DOC_TEMPLATES.filter((template) => template.id !== "blank").map((template) => (
               <button key={template.id} type="button" onClick={() => chooseTemplate(template.body)}>
                 {template.label}
               </button>
             ))}
           </div>
         ) : (
-          mode === "edit" ? (
+          view === "source" ? (
             <textarea
-              className="doc-editor"
+              className="doc-source"
               spellCheck={false}
               value={draft}
               onChange={(event) => update(event.target.value)}
             />
-          ) : mode === "preview" ? preview() : (
-            <div className="doc-split">
-            <textarea
-              className="doc-editor"
-              spellCheck={false}
-              value={draft}
-              onChange={(event) => update(event.target.value)}
+          ) : (
+            <NoteEditor
+              key={editorKey}
+              markdown={draft}
+              onChange={update}
+              onReady={(editor) => {
+                editorRef.current = editor;
+                if (focusEditorOnReady.current) {
+                  focusEditorOnReady.current = false;
+                  editor.commands.focus("start");
+                }
+              }}
             />
-            {preview()}
-            </div>
           )
         )}
       </div>
