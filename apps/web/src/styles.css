@@ -446,6 +446,29 @@ button.secondary { background: var(--line); }
   border-radius: 8px;
   padding: 12px;
 }
+.month-day.is-outside .month-date { opacity: 0.45; }
+.month-day.is-past {
+  background-color: #0d1117;
+  background-image: linear-gradient(to top right,
+    transparent calc(50% - 0.5px),
+    rgba(139,148,158,0.22) calc(50% - 0.5px),
+    rgba(139,148,158,0.22) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px));
+}
+.month-day.is-past .month-date { text-decoration: line-through; }
+.calendar-chip { position: relative; z-index: 1; }
+.calendar-chip.cont-right {
+  width: calc(100% + 15px);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.calendar-chip.cont-left {
+  margin-left: -15px;
+  width: calc(100% + 15px);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.calendar-chip.cont-left.cont-right { width: calc(100% + 30px); }
 @media (max-width: 900px) {
   .task-drawer { width: 100vw; min-width: 0; padding-top: env(safe-area-inset-top); }
   .close-wide { display: none; }

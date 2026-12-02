@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getCalendarMonth, getDashboardStats, monthDays, monthStart, shiftMonth, shortLabel } from "./calendar";
+import { getCalendarMonth, getDashboardStats, monthDays, monthGrid, monthStart, shiftMonth, shortLabel } from "./calendar";
 import type { Area, Item } from "./types";
 
 const stamp = "2026-10-01T10:00:00Z";
@@ -20,6 +20,27 @@ describe("calendar date helpers", () => {
     expect(shiftMonth("2026-01-01", -1)).toBe("2025-12-01");
     expect(monthDays("2026-02-01")).toHaveLength(28);
   });
+
+  it("builds Sunday-first month grids with neighboring dates", () => {
+    const november = monthGrid("2026-11-01");
+    expect(november).toHaveLength(35);
+    expect(november[0]).toEqual({ date: "2026-11-01", inMonth: true });
+    expect(november[34]).toEqual({ date: "2026-12-05", inMonth: false });
+
+    const october = monthGrid("2026-10-01");
+    expect(october).toHaveLength(35);
+    expect(october[0]).toEqual({ date: "2026-09-27", inMonth: false });
+    expect(october[34]).toEqual({ date: "2026-10-31", inMonth: true });
+
+    const february = monthGrid("2026-02-01");
+    expect(february).toHaveLength(28);
+    expect(february.every((cell) => cell.inMonth)).toBe(true);
+
+    const december = monthGrid("2026-12-01");
+    expect(december).toHaveLength(35);
+    expect(december[0]).toEqual({ date: "2026-11-29", inMonth: false });
+    expect(december[34]).toEqual({ date: "2027-01-02", inMonth: false });
+  });
 });
 
 describe("getCalendarMonth", () => {
@@ -38,9 +59,9 @@ describe("getCalendarMonth", () => {
       ],
     });
     expect(chips.get("2026-11-15")).toEqual([
-      { itemId: "long", areaId: "work", label: "This task titl…", color: "#58a6ff", done: false, overdue: false },
-      { itemId: "unknown", areaId: "missing", label: "unknown", color: "#8b949e", done: false, overdue: false },
-      { itemId: "done", label: "done", color: "#8b949e", done: true, overdue: false },
+      { itemId: "long", areaId: "work", label: "This task titl…", color: "#58a6ff", done: false, overdue: false, part: "single" },
+      { itemId: "unknown", areaId: "missing", label: "unknown", color: "#8b949e", done: false, overdue: false, part: "single" },
+      { itemId: "done", label: "done", color: "#8b949e", done: true, overdue: false, part: "single" },
     ]);
 
     const overdue = getCalendarMonth({
@@ -48,6 +69,77 @@ describe("getCalendarMonth", () => {
       items: [item("late", { dueOn: "2026-11-15" })],
     });
     expect(overdue.get("2026-11-15")?.[0]?.overdue).toBe(true);
+  });
+
+  it("includes neighboring dates only when the requested range includes them", () => {
+    const items = [
+      item("previous", { dueOn: "2026-11-30" }),
+      item("next", { dueOn: "2027-01-02" }),
+    ];
+    const extended = getCalendarMonth({
+      month: "2026-12-01", from: "2026-11-29", to: "2027-01-02",
+      today: "2026-11-01", areas: [], items,
+    });
+    expect(extended.get("2026-11-30")?.map((chip) => chip.itemId)).toEqual(["previous"]);
+    expect(extended.get("2027-01-02")?.map((chip) => chip.itemId)).toEqual(["next"]);
+
+    const monthOnly = getCalendarMonth({
+      month: "2026-12-01", today: "2026-11-01", areas: [], items,
+    });
+    expect(monthOnly.size).toBe(0);
+  });
+
+  it("builds and clips multi-day deadline chips with parts relative to the full span", () => {
+    const task = item("multi", { startOn: "2026-11-10", dueOn: "2026-11-12" });
+    const full = getCalendarMonth({
+      month: "2026-11-01", today: "2026-11-15", areas: [], items: [task],
+    });
+    expect(["2026-11-10", "2026-11-11", "2026-11-12"].map((date) =>
+      full.get(date)?.[0]?.part
+    )).toEqual(["start", "middle", "end"]);
+    expect(["2026-11-10", "2026-11-11", "2026-11-12"].every((date) =>
+      full.get(date)?.[0]?.overdue
+    )).toBe(true);
+
+    const clipped = getCalendarMonth({
+      month: "2026-11-01", from: "2026-11-11", today: "2026-11-01",
+      areas: [], items: [task],
+    });
+    expect(clipped.get("2026-11-10")).toBeUndefined();
+    expect(clipped.get("2026-11-11")?.[0]?.part).toBe("middle");
+    expect(clipped.get("2026-11-12")?.[0]?.part).toBe("end");
+
+    const single = getCalendarMonth({
+      month: "2026-11-01", today: "2026-11-01", areas: [],
+      items: [
+        item("equal", { startOn: "2026-11-10", dueOn: "2026-11-10" }),
+        item("after", { startOn: "2026-11-12", dueOn: "2026-11-11" }),
+      ],
+    });
+    expect(single.get("2026-11-10")?.[0]?.part).toBe("single");
+    expect(single.get("2026-11-11")?.[0]?.part).toBe("single");
+    expect(single.get("2026-11-12")).toBeUndefined();
+
+    const clippedBeforeDue = getCalendarMonth({
+      month: "2026-12-01", from: "2026-12-01", to: "2026-12-03",
+      today: "2026-11-01", areas: [],
+      items: [item("long", { startOn: "2026-11-29", dueOn: "2026-12-05" })],
+    });
+    expect([...clippedBeforeDue.keys()]).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
+    expect([...clippedBeforeDue.values()].map((day) => day[0]?.part)).toEqual([
+      "middle", "middle", "middle",
+    ]);
+  });
+
+  it("sorts multi-day chips before single chips", () => {
+    const chips = getCalendarMonth({
+      month: "2026-11-01", today: "2026-11-01", areas: [],
+      items: [
+        item("single", { dueOn: "2026-11-11", createdAt: "2026-10-01T00:00:00Z" }),
+        item("multi", { startOn: "2026-11-10", dueOn: "2026-11-12", createdAt: "2026-10-02T00:00:00Z" }),
+      ],
+    });
+    expect(chips.get("2026-11-11")?.map((chip) => chip.itemId)).toEqual(["multi", "single"]);
   });
 
   it("trims short labels and truncates only beyond the limit", () => {

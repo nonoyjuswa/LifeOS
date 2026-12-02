@@ -1,5 +1,6 @@
 import type { Area, ISODate, Item } from "./types";
 import { addDays } from "./history";
+import { dayOfWeek } from "./today";
 
 export type CalendarChip = {
   itemId: string;
@@ -8,6 +9,7 @@ export type CalendarChip = {
   color: string;
   done: boolean;
   overdue: boolean;
+  part: "single" | "start" | "middle" | "end";
 };
 
 export const monthStart = (date: ISODate): ISODate => `${date.slice(0, 7)}-01`;
@@ -26,6 +28,18 @@ export function monthDays(start: ISODate): ISODate[] {
   return out;
 }
 
+export function monthGrid(start: ISODate): { date: ISODate; inMonth: boolean }[] {
+  const first = monthStart(start);
+  const last = addDays(shiftMonth(first, 1), -1);
+  const gridStart = addDays(first, -dayOfWeek(first));
+  const out: { date: ISODate; inMonth: boolean }[] = [];
+  for (let date = gridStart; ; date = addDays(date, 1)) {
+    out.push({ date, inMonth: date.slice(0, 7) === first.slice(0, 7) });
+    if (date >= last && dayOfWeek(date) === 6) break;
+  }
+  return out;
+}
+
 export function shortLabel(text: string, max = 14): string {
   const clean = text.trim();
   return clean.length > max ? `${clean.slice(0, max)}…` : clean;
@@ -36,9 +50,13 @@ export function getCalendarMonth(input: {
   areas: Area[];
   month: ISODate;
   today: ISODate;
+  from?: ISODate;
+  to?: ISODate;
 }): Map<ISODate, CalendarChip[]> {
   const start = monthStart(input.month);
   const next = shiftMonth(start, 1);
+  const from = input.from ?? start;
+  const to = input.to ?? addDays(next, -1);
   const colors = new Map(input.areas.map((area) => [area.id, area.color]));
   const itemsById = new Map(input.items.map((item) => [item.id, item]));
   const byDate = new Map<ISODate, CalendarChip[]>();
@@ -46,24 +64,35 @@ export function getCalendarMonth(input: {
   for (const item of input.items) {
     const dueOn = item.dueOn;
     if (
-      item.deletedAt || !dueOn || dueOn < start || dueOn >= next ||
+      item.deletedAt || !dueOn ||
       !["active", "inbox", "done"].includes(item.status)
     ) continue;
 
-    const chips = byDate.get(dueOn) ?? [];
-    chips.push({
-      itemId: item.id,
-      areaId: item.areaId,
-      label: shortLabel(item.text),
-      color: item.areaId ? colors.get(item.areaId) ?? "#8b949e" : "#8b949e",
-      done: item.status === "done",
-      overdue: item.status !== "done" && dueOn < input.today,
-    });
-    byDate.set(dueOn, chips);
+    const fullStart = item.startOn && item.startOn < dueOn ? item.startOn : dueOn;
+    if (dueOn < from || fullStart > to) continue;
+    const clippedStart = fullStart < from ? from : fullStart;
+    const clippedEnd = dueOn > to ? to : dueOn;
+    for (let date = clippedStart; date <= clippedEnd; date = addDays(date, 1)) {
+      const part = fullStart === dueOn
+        ? "single"
+        : date === fullStart ? "start" : date === dueOn ? "end" : "middle";
+      const chips = byDate.get(date) ?? [];
+      chips.push({
+        itemId: item.id,
+        areaId: item.areaId,
+        label: shortLabel(item.text),
+        color: item.areaId ? colors.get(item.areaId) ?? "#8b949e" : "#8b949e",
+        done: item.status === "done",
+        overdue: item.status !== "done" && dueOn < input.today,
+        part,
+      });
+      byDate.set(date, chips);
+    }
   }
 
   for (const chips of byDate.values()) {
-    chips.sort((a, b) => Number(a.done) - Number(b.done) ||
+    chips.sort((a, b) => Number(a.part === "single") - Number(b.part === "single") ||
+      Number(a.done) - Number(b.done) ||
       itemsById.get(a.itemId)!.createdAt.localeCompare(itemsById.get(b.itemId)!.createdAt));
   }
   return byDate;
