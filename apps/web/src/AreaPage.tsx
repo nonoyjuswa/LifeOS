@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { AREA_COLORS, getTaskMark, type Area, type Item } from "@lifeos/core";
+import { AREA_COLORS, findDoc, getTaskMark, type Area, type Item } from "@lifeos/core";
 import { addAreaTask, changeDue, drop, editAreaColor, editAreaName, planItem, uncheckItem } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { StatusMark } from "./StatusMark";
+import { DocPanel } from "./DocPanel";
 
 export function AreaPage({ areaId, highlightId, onBack }: {
   areaId: string;
@@ -22,6 +23,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   const [showDone, setShowDone] = useState(false);
   const [error, setError] = useState("");
   const [taskError, setTaskError] = useState("");
+  const [docItemId, setDocItemId] = useState<string | null>(null);
 
   useEffect(() => {
     const highlighted = snap?.items.find((item) => item.id === highlightId);
@@ -40,6 +42,9 @@ export function AreaPage({ areaId, highlightId, onBack }: {
 
   if (!snap) return <p className="empty">Loading…</p>;
 
+  const docItem = snap.items.find((item) =>
+    item.id === docItemId && !item.deletedAt && item.status !== "archived"
+  );
   const area = snap.areas.find((candidate) => candidate.id === areaId);
   const areas = snap.areas;
   const tasks = snap.items.filter((item) =>
@@ -78,7 +83,8 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   const areaStyle = area ? { "--area-color": area.color } as React.CSSProperties : undefined;
 
   return (
-    <section className="area-page">
+    <section className={`area-page${docItem ? " with-panel" : ""}`}>
+      <div className="area-main">
       <header className="area-page-head" style={areaStyle}>
         <button className="back-button" onClick={onBack}>← Dashboard</button>
         <div className="area-page-title">
@@ -147,7 +153,15 @@ export function AreaPage({ areaId, highlightId, onBack }: {
       ) : (
         <ul className="area-page-tasks">
           {openTasks.map((item) => (
-            <TaskRow key={item.id} item={item} today={today} highlight={item.id === highlightId} highlightRef={highlightRef} />
+            <TaskRow
+              key={item.id}
+              item={item}
+              today={today}
+              highlight={item.id === highlightId}
+              highlightRef={highlightRef}
+              hasDoc={Boolean(findDoc(snap.docs, item.id))}
+              onOpenDoc={() => setDocItemId(item.id)}
+            />
           ))}
         </ul>
       )}
@@ -159,21 +173,40 @@ export function AreaPage({ areaId, highlightId, onBack }: {
           {showDone && (
             <ul className="area-page-tasks">
               {doneTasks.map((item) => (
-                <TaskRow key={item.id} item={item} today={today} highlight={item.id === highlightId} highlightRef={highlightRef} />
+                <TaskRow
+                  key={item.id}
+                  item={item}
+                  today={today}
+                  highlight={item.id === highlightId}
+                  highlightRef={highlightRef}
+                  hasDoc={Boolean(findDoc(snap.docs, item.id))}
+                  onOpenDoc={() => setDocItemId(item.id)}
+                />
               ))}
             </ul>
           )}
         </section>
       )}
+      </div>
+      {docItem && (
+        <DocPanel
+          key={docItem.id}
+          item={docItem}
+          doc={findDoc(snap.docs, docItem.id)}
+          onClose={() => setDocItemId(null)}
+        />
+      )}
     </section>
   );
 }
 
-function TaskRow({ item, today, highlight, highlightRef }: {
+function TaskRow({ item, today, highlight, highlightRef, hasDoc, onOpenDoc }: {
   item: Item;
   today: string;
   highlight: boolean;
   highlightRef: React.RefObject<HTMLLIElement | null>;
+  hasDoc: boolean;
+  onOpenDoc: () => void;
 }) {
   const done = item.status === "done";
   const mark = getTaskMark(item, today);
@@ -194,6 +227,7 @@ function TaskRow({ item, today, highlight, highlightRef }: {
         {mark === "done" && (
           <button onClick={() => void uncheckItem(item)}>Reopen</button>
         )}
+        <button className="notes-btn" onClick={onOpenDoc}>Notes{hasDoc ? " ●" : ""}</button>
         <button className="archive-task" onClick={() => void drop(item)}>Archive</button>
       </div>
     </li>

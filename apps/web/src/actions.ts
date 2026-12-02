@@ -4,7 +4,8 @@ import {
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, type Area, 
   createAreaTask, setItemDue, createConcern, resolveConcern, reopenConcern, deleteConcern,
-  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern,
+  saveDoc, deleteDoc, docIdFor,
+  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern, type TaskDoc,
 } from "@lifeos/core";
 import { store } from "./store";
 
@@ -66,6 +67,19 @@ export const shiftArea = (active: Area[], index: number, delta: -1 | 1) =>
   store.putMany("areas", reorderAreas(active, index, delta, now()));
 export const addAreaTask = (text: string, areaId: string, dueOn?: ISODate) =>
   store.put("items", createAreaTask(text, areaId, dueOn, now()));
+
+export async function saveTaskDoc(itemId: string, body: string): Promise<void> {
+  const existing = await store.get("docs", docIdFor(itemId));
+  if (!body.trim() && (!existing || existing.deletedAt)) return;
+  await store.put("docs", saveDoc(itemId, body, now(), existing));
+}
+
+export async function removeTaskDoc(itemId: string): Promise<void> {
+  const existing = await store.get("docs", docIdFor(itemId));
+  if (existing && !existing.deletedAt) {
+    await store.put("docs", deleteDoc(existing, now()));
+  }
+}
 
 // ---- Concerns ----
 export const addConcern = (text: string) =>
