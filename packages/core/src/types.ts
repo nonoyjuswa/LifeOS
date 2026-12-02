@@ -21,6 +21,7 @@ export type Item = Base & {
   sortOrder?: number;
   startOn?: ISODate; // First day of a multi-day deadline; dueOn stays the last day / the deadline.
   dueOn?: ISODate;
+  dueTime?: ISOTime; // Time of day on the deadline day (dueOn), separate from scheduledTime.
   remindAt?: Timestamp;
   projectId?: string;
   completedAt?: Timestamp;

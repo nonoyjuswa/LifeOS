@@ -3,10 +3,10 @@ import {
   scheduleItem, sendToBacklog, dropItem, deleteItem, setItemTime, setItemArea, moveWithin, arrangeDay,
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, moveArea, type Area,
-  createAreaTask, setItemDue, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
+  createAreaTask, setItemDue, setItemDueTime, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
   saveDoc, deleteDoc, docIdFor,
   renameItem, setItemPriority,
-  type Item, type Recurrence, type ISODate, type NewRecurrence, type Concern, type TaskDoc, type Priority,
+  type Item, type Recurrence, type ISODate, type ISOTime, type NewRecurrence, type Concern, type TaskDoc, type Priority,
 } from "@lifeos/core";
 import { store } from "./store";
 
@@ -29,6 +29,11 @@ export const changeTime = (item: Item, time: string) =>
   store.put("items", setItemTime(item, time || undefined, now()));
 export const changeDue = (item: Item, due: ISODate | undefined) =>
   store.put("items", setItemDue(item, due, now()));
+export async function changeDueTime(itemId: string, time: ISOTime | undefined): Promise<void> {
+  const fresh = await store.get("items", itemId);
+  if (!fresh) return;
+  await store.put("items", setItemDueTime(fresh, time, now()));
+}
 export async function changeDeadline(
   itemId: string,
   startOn: ISODate | undefined,

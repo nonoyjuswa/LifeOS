@@ -12,7 +12,7 @@ import { MonthCalendar } from "./MonthCalendar";
 import { Concerns } from "./Concerns";
 import { StatusMark } from "./StatusMark";
 import { useTaskPanel } from "./TaskPanel";
-import { shortDate } from "./dates";
+import { compactTime, shortDate } from "./dates";
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -118,7 +118,7 @@ function AreaTaskRow({ item, today }: { item: Item; today: ISODate }) {
       )}
       {item.dueOn && (
         <span className={`due-tag${!done && item.dueOn < today ? " overdue" : ""}`}>
-          {shortDate(item.dueOn)}
+          {shortDate(item.dueOn)}{item.dueTime ? ` · ${compactTime(item.dueTime)}` : ""}
         </span>
       )}
     </div>

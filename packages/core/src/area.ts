@@ -73,6 +73,11 @@ export function sortByUrgency(items: Item[]): Item[] {
       return (a.completedAt ?? a.createdAt).localeCompare(b.completedAt ?? b.createdAt);
     }
 
+    if (a.dueOn === b.dueOn) {
+      const byDueTime = (a.dueTime ?? "24:00").localeCompare(b.dueTime ?? "24:00");
+      if (byDueTime) return byDueTime;
+    }
+
     if (a.dueOn && b.dueOn) {
       const byDue = a.dueOn.localeCompare(b.dueOn);
       if (byDue) return byDue;

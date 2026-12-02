@@ -4,9 +4,9 @@ import type { Editor } from "@tiptap/core";
 import {
   DOC_TEMPLATES, docFile, getTaskMark, type Area, type Item, type Priority, type TaskDoc,
 } from "@lifeos/core";
-import { changeDeadline, changePriority, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
+import { changeDeadline, changeDueTime, changePriority, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
 import { AreaPicker } from "./AreaPicker";
-import { shortDate } from "./dates";
+import { compactTime, shortDate, TIME_PRESETS } from "./dates";
 import { downloadText } from "./download";
 import { NoteEditor } from "./NoteEditor";
 import { StatusMark } from "./StatusMark";
@@ -166,6 +166,15 @@ export function DocPanel({ item, doc, areas, onClose }: {
     }
   }
 
+  async function updateDueTime(time: string | undefined) {
+    try {
+      await changeDueTime(item.id, time);
+      setDeadlineError("");
+    } catch (e) {
+      setDeadlineError(e instanceof Error ? e.message : "Couldn't update deadline");
+    }
+  }
+
   function chooseTemplate(body: string) {
     update(body);
     setStarted(true);
@@ -175,9 +184,9 @@ export function DocPanel({ item, doc, areas, onClose }: {
   }
 
   const deadlineLabel = item.dueOn
-    ? item.startOn
+    ? `${item.startOn
       ? `${shortDate(item.startOn)} → ${shortDate(item.dueOn)}`
-      : shortDate(item.dueOn)
+      : shortDate(item.dueOn)}${item.dueTime ? ` · ${compactTime(item.dueTime)}` : ""}`
     : "Empty";
 
   function startWriting() {
@@ -340,6 +349,33 @@ export function DocPanel({ item, doc, areas, onClose }: {
                       onChange={(event) => void updateDeadline(event.target.value || undefined, item.dueOn)}
                     />
                   </label>
+                  <label>
+                    Time
+                    <input
+                      type="time"
+                      aria-label="Deadline time"
+                      value={item.dueTime ?? ""}
+                      disabled={!item.dueOn}
+                      onChange={(event) => void updateDueTime(event.target.value || undefined)}
+                    />
+                  </label>
+                  {TIME_PRESETS.map((preset) => (
+                    <button
+                      key={preset.time}
+                      className="prop-button"
+                      type="button"
+                      onClick={() => void updateDueTime(preset.time)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                  <button
+                    className="prop-button"
+                    type="button"
+                    onClick={() => void updateDueTime(undefined)}
+                  >
+                    No time
+                  </button>
                   <button
                     className="prop-button"
                     type="button"

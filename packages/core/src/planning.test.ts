@@ -7,6 +7,7 @@ import {
   deleteItem,
   arrangeDay,
   setItemDue,
+  setItemDueTime,
   setItemPriority,
   setItemDeadline,
   renameItem,
@@ -183,6 +184,32 @@ describe("planning actions", () => {
     expect(original.dueOn).toBe(tomorrow);
   });
 
+  it("sets a deadline time without modifying the original", () => {
+    const original = item({ dueOn: tomorrow });
+    const snapshot = { ...original };
+    const result = setItemDueTime(original, "15:30", now);
+    expect(result).toMatchObject({ dueTime: "15:30", updatedAt: now });
+    expect(original).toEqual(snapshot);
+  });
+
+  it("clears a deadline time", () => {
+    const result = setItemDueTime(item({ dueOn: tomorrow, dueTime: "15:30" }), undefined, now);
+    expect(result.dueTime).toBeUndefined();
+    expect(result.updatedAt).toBe(now);
+  });
+
+  it("rejects deadline times outside HH:MM 24-hour format", () => {
+    for (const time of ["3:30", "24:00", "12:60", "12:3a"]) {
+      expect(() => setItemDueTime(item({ dueOn: tomorrow }), time, now))
+        .toThrowError("Use a time like 15:30");
+    }
+  });
+
+  it("requires a deadline date before setting a deadline time", () => {
+    expect(() => setItemDueTime(item(), "15:30", now))
+      .toThrowError("Set a deadline date first");
+  });
+
   it("sets an item's priority without modifying the original and updates its timestamp", () => {
     const original = item({ priority: "low" });
     const result = setItemPriority(original, "high", now);
@@ -197,10 +224,16 @@ describe("planning actions", () => {
     expect(result.updatedAt).toBe(now);
   });
 
-  it("clears both dates when a deadline is cleared", () => {
-    const result = setItemDeadline(item({ startOn: tomorrow, dueOn: "2026-10-31" }), undefined, undefined, now);
+  it("clears both dates and the deadline time when a deadline is cleared", () => {
+    const result = setItemDeadline(
+      item({ startOn: tomorrow, dueOn: "2026-10-31", dueTime: "15:30" }),
+      undefined,
+      undefined,
+      now
+    );
     expect(result.startOn).toBeUndefined();
     expect(result.dueOn).toBeUndefined();
+    expect(result.dueTime).toBeUndefined();
     expect(result.updatedAt).toBe(now);
   });
 

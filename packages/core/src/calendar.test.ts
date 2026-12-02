@@ -76,9 +76,9 @@ describe("getCalendarMonth", () => {
       ],
     });
     expect(chips.get("2026-11-15")).toEqual([
-      { itemId: "long", areaId: "work", label: "This task titl…", color: "#58a6ff", done: false, overdue: false, part: "single" },
-      { itemId: "unknown", areaId: "missing", label: "unknown", color: "#8b949e", done: false, overdue: false, part: "single" },
-      { itemId: "done", label: "done", color: "#8b949e", done: true, overdue: false, part: "single" },
+      { itemId: "long", areaId: "work", label: "This task titl…", text: "This task title is much too long", color: "#58a6ff", done: false, overdue: false, part: "single" },
+      { itemId: "unknown", areaId: "missing", label: "unknown", text: "unknown", color: "#8b949e", done: false, overdue: false, part: "single" },
+      { itemId: "done", label: "done", text: "done", color: "#8b949e", done: true, overdue: false, part: "single" },
     ]);
 
     const overdue = getCalendarMonth({
@@ -157,6 +157,36 @@ describe("getCalendarMonth", () => {
       ],
     });
     expect(chips.get("2026-11-11")?.map((chip) => chip.itemId)).toEqual(["multi", "single"]);
+  });
+
+  it("orders chips by status, missing time, time, then creation time", () => {
+    const chips = getCalendarMonth({
+      month: "2026-11-01", today: "2026-11-01", areas: [],
+      items: [
+        item("late", { dueOn: "2026-11-11", dueTime: "15:00", createdAt: "2026-10-01T00:00:00Z" }),
+        item("done", { status: "done", dueOn: "2026-11-11", dueTime: "09:00", createdAt: "2026-10-01T00:00:00Z" }),
+        item("no-time", { dueOn: "2026-11-11", createdAt: "2026-10-01T00:00:00Z" }),
+        item("morning-newer", { dueOn: "2026-11-11", dueTime: "09:00", createdAt: "2026-10-02T00:00:00Z" }),
+        item("morning-older", { dueOn: "2026-11-11", dueTime: "09:00", createdAt: "2026-10-01T00:00:00Z" }),
+      ],
+    });
+    expect(chips.get("2026-11-11")?.map((chip) => chip.itemId)).toEqual([
+      "no-time", "morning-older", "morning-newer", "late", "done",
+    ]);
+  });
+
+  it("sets calendar time only on single-day and end chips", () => {
+    const chips = getCalendarMonth({
+      month: "2026-11-01", today: "2026-11-01", areas: [],
+      items: [
+        item("single", { dueOn: "2026-11-11", dueTime: "15:00" }),
+        item("multi", { startOn: "2026-11-10", dueOn: "2026-11-12", dueTime: "18:00" }),
+      ],
+    });
+    expect(chips.get("2026-11-10")?.[0]).not.toHaveProperty("time");
+    expect(chips.get("2026-11-11")?.find((chip) => chip.itemId === "single"))
+      .toMatchObject({ itemId: "single", time: "15:00" });
+    expect(chips.get("2026-11-12")?.[0]).toMatchObject({ itemId: "multi", time: "18:00" });
   });
 
   it("trims short labels and truncates only beyond the limit", () => {

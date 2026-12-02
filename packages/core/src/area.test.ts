@@ -235,6 +235,18 @@ describe("sortByUrgency", () => {
     expect(sorted.map((item) => item.id)).toEqual(["high", "medium", "unset", "low"]);
   });
 
+  it("uses deadline time before priority, with unset times last on the day", () => {
+    const sorted = sortByUrgency([
+      task("no-time", { dueOn: "2026-10-30", priority: "high" }),
+      task("late", { dueOn: "2026-10-30", dueTime: "15:00", priority: "high" }),
+      task("early-low", { dueOn: "2026-10-30", dueTime: "09:00", priority: "low" }),
+      task("early-high", { dueOn: "2026-10-30", dueTime: "09:00", priority: "high" }),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual([
+      "early-high", "early-low", "late", "no-time",
+    ]);
+  });
+
   it("uses creation time as the final open-item tie-break", () => {
     const sorted = sortByUrgency([
       task("newer", { dueOn: "2026-10-30", priority: "high", createdAt: "2026-10-03" }),

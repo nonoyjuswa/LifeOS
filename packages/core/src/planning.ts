@@ -126,6 +126,17 @@ export function setItemDue(item: Item, due: ISODate | undefined, now: Timestamp)
   return touch(item, now, { dueOn: due });
 }
 
+/** Set or clear the time of an item's deadline. */
+export function setItemDueTime(item: Item, time: ISOTime | undefined, now: Timestamp): Item {
+  if (time !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    throw new Error("Use a time like 15:30");
+  }
+  if (time !== undefined && !item.dueOn) {
+    throw new Error("Set a deadline date first");
+  }
+  return touch(item, now, { dueTime: time });
+}
+
 /** Set or clear an item's priority. */
 export function setItemPriority(item: Item, priority: Priority | undefined, now: Timestamp): Item {
   return touch(item, now, { priority });
@@ -142,9 +153,14 @@ export function setItemDeadline(
     throw new Error("The start can't be after the deadline");
   }
   if (startOn && (!dueOn || startOn === dueOn)) {
-    return touch(item, now, { startOn: undefined, dueOn: dueOn ?? startOn });
+    const deadline = dueOn ?? startOn;
+    return touch(item, now, {
+      startOn: undefined,
+      dueOn: deadline,
+      dueTime: deadline ? item.dueTime : undefined,
+    });
   }
-  return touch(item, now, { startOn, dueOn });
+  return touch(item, now, { startOn, dueOn, dueTime: dueOn ? item.dueTime : undefined });
 }
 
 /** Set or clear the area of an item. */

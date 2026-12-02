@@ -4,7 +4,7 @@ import {
   getCalendarMonth, monthGrid, monthStart, shiftMonth, shiftWeek, weekDays,
   type Area, type ISODate, type Item,
 } from "@lifeos/core";
-import { shortDate } from "./dates";
+import { compactTime, shortDate } from "./dates";
 import { useTaskPanel } from "./TaskPanel";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -110,18 +110,28 @@ export function MonthCalendar({
             >
               <span className="month-date">{Number(date.slice(8))}</span>
               <div className="day-chips">
-                {shown.map((chip) => (
-                  <button
-                    key={chip.itemId}
-                    className={`calendar-chip${chip.done ? " is-done" : ""}${chip.overdue ? " is-overdue" : ""}${(chip.part === "start" || chip.part === "middle") && col !== 6 ? " cont-right" : ""}${(chip.part === "middle" || chip.part === "end") && col !== 0 ? " cont-left" : ""}`}
-                    data-task-trigger
-                    style={{ "--chip-color": chip.color } as React.CSSProperties}
-                    title={chip.label}
-                    onClick={() => openTask(chip.itemId)}
-                  >
-                    {chip.part === "single" || chip.part === "start" || col === 0 ? chip.label : "\u00a0"}
-                  </button>
-                ))}
+                {shown.map((chip) => {
+                  const showText = chip.part === "single" || chip.part === "start" || col === 0 ||
+                    (view === "week" && !!chip.time);
+                  const chipTitle = view === "week"
+                    ? `${chip.time ? `${compactTime(chip.time)} ` : ""}${chip.text}`
+                    : chip.label;
+                  return (
+                    <button
+                      key={chip.itemId}
+                      className={`calendar-chip${chip.done ? " is-done" : ""}${chip.overdue ? " is-overdue" : ""}${(chip.part === "start" || chip.part === "middle") && col !== 6 ? " cont-right" : ""}${(chip.part === "middle" || chip.part === "end") && col !== 0 ? " cont-left" : ""}`}
+                      data-task-trigger
+                      style={{ "--chip-color": chip.color } as React.CSSProperties}
+                      title={chipTitle}
+                      onClick={() => openTask(chip.itemId)}
+                    >
+                      {view === "week" && chip.time && (
+                        <span className="chip-time">{compactTime(chip.time)}</span>
+                      )}
+                      {showText ? (view === "week" ? chip.text : chip.label) : "\u00a0"}
+                    </button>
+                  );
+                })}
                 {remaining > 0 && !isExpanded && (
                   <button className="more-chips" onClick={() => setExpanded(date)}>
                     +{remaining} more
@@ -136,13 +146,18 @@ export function MonthCalendar({
                       className={`calendar-chip${chip.done ? " is-done" : ""}${chip.overdue ? " is-overdue" : ""}`}
                       data-task-trigger
                       style={{ "--chip-color": chip.color } as React.CSSProperties}
-                      title={chip.label}
+                      title={view === "week"
+                        ? `${chip.time ? `${compactTime(chip.time)} ` : ""}${chip.text}`
+                        : chip.label}
                       onClick={() => {
                         setExpanded(null);
                         openTask(chip.itemId);
                       }}
                     >
-                      {chip.label}
+                      {view === "week" && chip.time && (
+                        <span className="chip-time">{compactTime(chip.time)}</span>
+                      )}
+                      {view === "week" ? chip.text : chip.label}
                     </button>
                   ))}
                   <button className="more-chips" onClick={() => setExpanded(null)}>Close</button>

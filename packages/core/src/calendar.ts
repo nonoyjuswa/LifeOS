@@ -1,4 +1,4 @@
-import type { Area, ISODate, Item } from "./types";
+import type { Area, ISODate, ISOTime, Item } from "./types";
 import { addDays } from "./history";
 import { dayOfWeek } from "./today";
 
@@ -6,6 +6,8 @@ export type CalendarChip = {
   itemId: string;
   areaId?: string;
   label: string;
+  text: string;
+  time?: ISOTime;
   color: string;
   done: boolean;
   overdue: boolean;
@@ -94,6 +96,8 @@ export function getCalendarMonth(input: {
         itemId: item.id,
         areaId: item.areaId,
         label: shortLabel(item.text),
+        text: item.text.trim(),
+        ...(item.dueTime && (part === "single" || part === "end") ? { time: item.dueTime } : {}),
         color: item.areaId ? colors.get(item.areaId) ?? "#8b949e" : "#8b949e",
         done: item.status === "done",
         overdue: item.status !== "done" && dueOn < input.today,
@@ -104,9 +108,14 @@ export function getCalendarMonth(input: {
   }
 
   for (const chips of byDate.values()) {
-    chips.sort((a, b) => Number(a.part === "single") - Number(b.part === "single") ||
+    chips.sort((a, b) =>
+      Number(a.part === "single" || a.part === "end") -
+        Number(b.part === "single" || b.part === "end") ||
       Number(a.done) - Number(b.done) ||
-      itemsById.get(a.itemId)!.createdAt.localeCompare(itemsById.get(b.itemId)!.createdAt));
+      Number(a.time !== undefined) - Number(b.time !== undefined) ||
+      (a.time ?? "").localeCompare(b.time ?? "") ||
+      itemsById.get(a.itemId)!.createdAt.localeCompare(itemsById.get(b.itemId)!.createdAt)
+    );
   }
   return byDate;
 }
