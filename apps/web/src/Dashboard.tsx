@@ -95,7 +95,7 @@ function AreaTaskRow({ item, today }: { item: Item; today: ISODate }) {
   return (
     <div className={`area-task-row${done ? " is-done" : ""}`}>
       <StatusMark item={item} today={today} />
-      <button className="area-task-text" onClick={() => openTask(item.id)}>{item.text}</button>
+      <button className="area-task-text" data-task-trigger onClick={() => openTask(item.id)}>{item.text}</button>
     </div>
   );
 }
@@ -190,7 +190,6 @@ export function Dashboard({ onOpenArea }: {
           items={snap.items}
           areas={snap.areas}
           today={today}
-          onOpen={(areaId, itemId) => onOpenArea(areaId ?? "", itemId)}
         />
         <section className="areas-panel">
           <header className="panel-heading"><h2>Your areas</h2><span>{boxes.length}</span></header>

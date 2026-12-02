@@ -21,6 +21,7 @@ export function TaskPanelProvider({ children }: { children: ReactNode }) {
   const [taskId, setTaskId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof window.setTimeout> | undefined>(undefined);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const snap = useSnapshot();
 
   const clearCloseTimer = useCallback(() => {
@@ -63,12 +64,24 @@ export function TaskPanelProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, closeTask]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      if (drawerRef.current?.contains(event.target as Node)) return;
+      if ((event.target as Element).closest("[data-task-trigger]")) return;
+      closeTask();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open, closeTask]);
+
   useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
 
   return (
     <TaskPanelContext.Provider value={{ openTask, closeTask }}>
       {children}
-      <div className={open ? "task-drawer open" : "task-drawer"} aria-hidden={!open}>
+      <div ref={drawerRef} className={open ? "task-drawer open" : "task-drawer"} aria-hidden={!open}>
         {snap && item && (
           <DocPanel key={item.id} item={item} doc={doc} areas={snap.areas} onClose={closeTask} />
         )}

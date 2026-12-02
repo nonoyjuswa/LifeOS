@@ -198,7 +198,7 @@ function TaskRow({ item, today, highlight, highlightRef, hasDoc }: {
     <li ref={highlight ? highlightRef : undefined} className={`area-page-task${done ? " is-done" : ""}`}>
       <span className="area-task-check"><StatusMark item={item} today={today} /></span>
       <div className="area-page-task-name">
-        <button className="area-task-text" onClick={() => openTask(item.id)}>{item.text}</button>
+        <button className="area-task-text" data-task-trigger onClick={() => openTask(item.id)}>{item.text}</button>
         {hasDoc && <span className="tag">notes</span>}
       </div>
       <input

@@ -4,17 +4,18 @@ import {
   dayOfWeek, getCalendarMonth, monthDays, monthStart, shiftMonth,
   type Area, type ISODate, type Item,
 } from "@lifeos/core";
+import { useTaskPanel } from "./TaskPanel";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function MonthCalendar({
-  items, areas, today, onOpen,
+  items, areas, today,
 }: {
   items: Item[];
   areas: Area[];
   today: ISODate;
-  onOpen: (areaId: string | undefined, itemId: string) => void;
 }) {
+  const { openTask } = useTaskPanel();
   const [month, setMonth] = useState(() => monthStart(today));
   const [expanded, setExpanded] = useState<ISODate | null>(null);
   const days = monthDays(month);
@@ -50,9 +51,10 @@ export function MonthCalendar({
                   <button
                     key={chip.itemId}
                     className={`calendar-chip${chip.done ? " is-done" : ""}${chip.overdue ? " is-overdue" : ""}`}
+                    data-task-trigger
                     style={{ "--chip-color": chip.color } as React.CSSProperties}
                     title={chip.label}
-                    onClick={() => onOpen(chip.areaId, chip.itemId)}
+                    onClick={() => openTask(chip.itemId)}
                   >
                     {chip.label}
                   </button>
