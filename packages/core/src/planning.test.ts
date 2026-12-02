@@ -7,6 +7,7 @@ import {
   deleteItem,
   arrangeDay,
   setItemDue,
+  renameItem,
 } from "./planning";
 import type { Item, Recurrence } from "./types";
 
@@ -91,6 +92,46 @@ describe("getPlan", () => {
 });
 
 describe("planning actions", () => {
+  it("trims a renamed task", () => {
+    const result = renameItem(item(), "  renamed task  ", now);
+    expect(result.text).toBe("renamed task");
+    expect(result.updatedAt).toBe(now);
+  });
+
+  it("rejects a blank task name", () => {
+    expect(() => renameItem(item(), "   ", now)).toThrowError("Give the task a name");
+  });
+
+  it("returns the same item when the trimmed name is unchanged", () => {
+    const original = item({ text: "same name" });
+    expect(renameItem(original, " same name ", now)).toBe(original);
+  });
+
+  it("does not modify the original item when renaming", () => {
+    const original = item();
+    const snapshot = { ...original };
+    renameItem(original, "renamed", now);
+    expect(original).toEqual(snapshot);
+  });
+
+  it("preserves area, status, and dates when renaming", () => {
+    const original = item({
+      areaId: "area-1",
+      status: "active",
+      dueOn: "2026-10-30",
+      scheduledFor: "2026-10-30",
+      scheduledTime: "08:00",
+    });
+    const result = renameItem(original, "renamed", now);
+    expect(result).toMatchObject({
+      areaId: "area-1",
+      status: "active",
+      dueOn: "2026-10-30",
+      scheduledFor: "2026-10-30",
+      scheduledTime: "08:00",
+    });
+  });
+
   it("scheduling an inbox item makes it active and dated", () => {
     const result = scheduleItem(item({ status: "inbox" }), tomorrow, now, "08:00");
     expect(result.status).toBe("active");

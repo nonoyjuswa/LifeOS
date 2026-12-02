@@ -5,7 +5,7 @@ import { addAreaTask, changeDue, drop, editAreaColor, editAreaName, planItem, un
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { StatusMark } from "./StatusMark";
-import { DocPanel } from "./DocPanel";
+import { useTaskPanel } from "./TaskPanel";
 
 export function AreaPage({ areaId, highlightId, onBack }: {
   areaId: string;
@@ -23,7 +23,6 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   const [showDone, setShowDone] = useState(false);
   const [error, setError] = useState("");
   const [taskError, setTaskError] = useState("");
-  const [docItemId, setDocItemId] = useState<string | null>(null);
 
   useEffect(() => {
     const highlighted = snap?.items.find((item) => item.id === highlightId);
@@ -42,9 +41,6 @@ export function AreaPage({ areaId, highlightId, onBack }: {
 
   if (!snap) return <p className="empty">Loading…</p>;
 
-  const docItem = snap.items.find((item) =>
-    item.id === docItemId && !item.deletedAt && item.status !== "archived"
-  );
   const area = snap.areas.find((candidate) => candidate.id === areaId);
   const areas = snap.areas;
   const tasks = snap.items.filter((item) =>
@@ -83,8 +79,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   const areaStyle = area ? { "--area-color": area.color } as React.CSSProperties : undefined;
 
   return (
-    <section className={`area-page${docItem ? " with-panel" : ""}`}>
-      <div className="area-main">
+    <section className="area-page">
       <header className="area-page-head" style={areaStyle}>
         <button className="back-button" onClick={onBack}>← Dashboard</button>
         <div className="area-page-title">
@@ -160,7 +155,6 @@ export function AreaPage({ areaId, highlightId, onBack }: {
               highlight={item.id === highlightId}
               highlightRef={highlightRef}
               hasDoc={Boolean(findDoc(snap.docs, item.id))}
-              onOpenDoc={() => setDocItemId(item.id)}
             />
           ))}
         </ul>
@@ -180,40 +174,33 @@ export function AreaPage({ areaId, highlightId, onBack }: {
                   highlight={item.id === highlightId}
                   highlightRef={highlightRef}
                   hasDoc={Boolean(findDoc(snap.docs, item.id))}
-                  onOpenDoc={() => setDocItemId(item.id)}
                 />
               ))}
             </ul>
           )}
         </section>
       )}
-      </div>
-      {docItem && (
-        <DocPanel
-          key={docItem.id}
-          item={docItem}
-          doc={findDoc(snap.docs, docItem.id)}
-          onClose={() => setDocItemId(null)}
-        />
-      )}
     </section>
   );
 }
 
-function TaskRow({ item, today, highlight, highlightRef, hasDoc, onOpenDoc }: {
+function TaskRow({ item, today, highlight, highlightRef, hasDoc }: {
   item: Item;
   today: string;
   highlight: boolean;
   highlightRef: React.RefObject<HTMLLIElement | null>;
   hasDoc: boolean;
-  onOpenDoc: () => void;
 }) {
+  const { openTask } = useTaskPanel();
   const done = item.status === "done";
   const mark = getTaskMark(item, today);
   return (
     <li ref={highlight ? highlightRef : undefined} className={`area-page-task${done ? " is-done" : ""}`}>
       <span className="area-task-check"><StatusMark item={item} today={today} /></span>
-      <span className="area-page-task-text">{item.text}</span>
+      <div className="area-page-task-name">
+        <button className="area-task-text" onClick={() => openTask(item.id)}>{item.text}</button>
+        {hasDoc && <span className="tag">notes</span>}
+      </div>
       <input
         type="date"
         aria-label={`Due date for ${item.text}`}
@@ -227,7 +214,6 @@ function TaskRow({ item, today, highlight, highlightRef, hasDoc, onOpenDoc }: {
         {mark === "done" && (
           <button onClick={() => void uncheckItem(item)}>Reopen</button>
         )}
-        <button className="notes-btn" onClick={onOpenDoc}>Notes{hasDoc ? " ●" : ""}</button>
         <button className="archive-task" onClick={() => void drop(item)}>Archive</button>
       </div>
     </li>

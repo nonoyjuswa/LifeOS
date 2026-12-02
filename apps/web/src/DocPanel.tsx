@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import {
   DOC_TEMPLATES, docFile, toggleChecklistLine, type Item, type TaskDoc,
 } from "@lifeos/core";
-import { removeTaskDoc, saveTaskDoc } from "./actions";
+import { removeTaskDoc, renameTask, saveTaskDoc } from "./actions";
 import { downloadText } from "./download";
 
 const ChecklistLineContext = createContext<number | undefined>(undefined);
@@ -18,6 +18,7 @@ export function DocPanel({ item, doc, onClose }: {
   onClose: () => void;
 }) {
   const initialBody = doc?.body ?? "";
+  const [title, setTitle] = useState(item.text);
   const [draft, setDraft] = useState(initialBody);
   const [mode, setMode] = useState<Mode>("edit");
   const [started, setStarted] = useState(false);
@@ -25,31 +26,76 @@ export function DocPanel({ item, doc, onClose }: {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const latest = useRef(initialBody);
   const lastSaved = useRef(initialBody);
+  const latestTitle = useRef(item.text);
+  const lastSavedTitle = useRef(item.text);
   const timer = useRef<ReturnType<typeof window.setTimeout> | undefined>(undefined);
+  const flushing = useRef<Promise<void> | undefined>(undefined);
+  const flushRequested = useRef(false);
 
-  const flush = useCallback(async () => {
-    if (timer.current !== undefined) {
-      window.clearTimeout(timer.current);
-      timer.current = undefined;
+  const flush = useCallback((): Promise<void> => {
+    if (flushing.current) {
+      flushRequested.current = true;
+      return flushing.current;
     }
-    if (latest.current === lastSaved.current) return;
 
-    const body = latest.current;
-    const previousSaved = lastSaved.current;
-    lastSaved.current = body;
-    setStatus("Saving…");
-    try {
-      await saveTaskDoc(item.id, body);
-      setStatus("Saved");
-    } catch {
-      lastSaved.current = previousSaved;
-      setStatus("Couldn't save");
-    }
+    const saveChanges = async () => {
+      do {
+        flushRequested.current = false;
+        if (timer.current !== undefined) {
+          window.clearTimeout(timer.current);
+          timer.current = undefined;
+        }
+        const bodyChanged = latest.current !== lastSaved.current;
+        const nextTitle = latestTitle.current.trim();
+        const titleChanged = nextTitle !== lastSavedTitle.current && Boolean(nextTitle);
+        if (!bodyChanged && !titleChanged) continue;
+
+        let failed = false;
+        if (bodyChanged) {
+          const body = latest.current;
+          const previousSaved = lastSaved.current;
+          lastSaved.current = body;
+          setStatus("Saving…");
+          try {
+            await saveTaskDoc(item.id, body);
+          } catch {
+            lastSaved.current = previousSaved;
+            failed = true;
+          }
+        }
+        if (titleChanged) {
+          const previousSaved = lastSavedTitle.current;
+          lastSavedTitle.current = nextTitle;
+          setStatus("Saving…");
+          try {
+            await renameTask(item.id, nextTitle);
+          } catch {
+            lastSavedTitle.current = previousSaved;
+            failed = true;
+          }
+        }
+        setStatus(failed ? "Couldn't save" : "Saved");
+      } while (flushRequested.current);
+    };
+
+    const pending = saveChanges();
+    const tracked = pending.finally(() => {
+      if (flushing.current === tracked) flushing.current = undefined;
+    });
+    flushing.current = tracked;
+    return tracked;
   }, [item.id]);
 
   const update = useCallback((next: string) => {
     setDraft(next);
     latest.current = next;
+    if (timer.current !== undefined) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { void flush(); }, 800);
+  }, [flush]);
+
+  const updateTitle = useCallback((next: string) => {
+    setTitle(next);
+    latestTitle.current = next;
     if (timer.current !== undefined) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => { void flush(); }, 800);
   }, [flush]);
@@ -136,9 +182,34 @@ export function DocPanel({ item, doc, onClose }: {
   }
 
   return (
-    <aside className="doc-panel">
+    <div className="doc-panel">
       <header className="doc-panel-header">
-        <h2>{item.text}</h2>
+        <input
+          className="doc-title"
+          aria-label="Task name"
+          value={title}
+          onChange={(event) => updateTitle(event.target.value)}
+          onBlur={() => {
+            if (!title.trim()) {
+              setTitle(lastSavedTitle.current);
+              latestTitle.current = lastSavedTitle.current;
+            }
+            void flush();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              const input = event.currentTarget;
+              void flush().then(() => input.blur());
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setTitle(lastSavedTitle.current);
+              latestTitle.current = lastSavedTitle.current;
+            }
+          }}
+        />
         <button type="button" onClick={() => setMode("edit")}>Edit</button>
         <button type="button" onClick={() => setMode("split")}>Split</button>
         <button type="button" onClick={() => setMode("preview")}>Preview</button>
@@ -146,7 +217,7 @@ export function DocPanel({ item, doc, onClose }: {
           type="button"
           disabled={!draft}
           onClick={() => {
-            const { filename, content } = docFile(item.text, draft);
+            const { filename, content } = docFile(title.trim() || item.text, draft);
             downloadText(filename, content);
           }}
         >
@@ -159,7 +230,15 @@ export function DocPanel({ item, doc, onClose }: {
         >
           {confirmDelete ? "Really delete?" : "Delete notes"}
         </button>
-        <button type="button" onClick={() => void closePanel()}>Close</button>
+        <button
+          className="panel-close"
+          type="button"
+          aria-label="Close notes"
+          onClick={() => void closePanel()}
+        >
+          <span className="close-wide">»</span>
+          <span className="close-narrow">← Back</span>
+        </button>
         {status && <span className="doc-status" role="status">{status}</span>}
       </header>
       {!doc && draft.trim() === "" && !started ? (
@@ -191,6 +270,6 @@ export function DocPanel({ item, doc, onClose }: {
           </div>
         )
       )}
-    </aside>
+    </div>
   );
 }

@@ -131,6 +131,14 @@ export function setItemArea(item: Item, areaId: string | undefined, now: Timesta
   return touch(item, now, { areaId });
 }
 
+/** Rename an item without changing any of its planning fields. */
+export function renameItem(item: Item, text: string, now: Timestamp): Item {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error("Give the task a name");
+  if (trimmed === item.text) return item;
+  return touch(item, now, { text: trimmed });
+}
+
 /** Moves one entry up (-1) or down (+1). Returns the same list if it can't move. */
 export function moveWithin<T>(list: T[], index: number, delta: -1 | 1): T[] {
   const target = index + delta;

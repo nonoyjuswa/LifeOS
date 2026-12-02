@@ -9,6 +9,7 @@ import { AreaPage } from "./AreaPage";
 import { History } from "./History";
 import { Backup } from "./Backup";
 import { Areas } from "./Area";
+import { TaskPanelProvider } from "./TaskPanel";
 
 type Tab = "dashboard" | "today" | "plan" | "inbox" | "history" | "areas" | "backup";
 const TABS: { id: Tab; label: string }[] = [
@@ -33,49 +34,51 @@ export default function App() {
   }, []);
 
   return (
-    <main className={tab === "dashboard" ? "wide" : ""}>
-      {update && (
-        <div className="banner">
-          <p>A new version is ready.</p>
-          <button onClick={() => void updateSW(true)}>Reload</button>
-        </div>
-      )}
-      <h1>LifeOS</h1>
-      <Capture />
+    <TaskPanelProvider>
+      <main className={tab === "dashboard" ? "wide" : ""}>
+        {update && (
+          <div className="banner">
+            <p>A new version is ready.</p>
+            <button onClick={() => void updateSW(true)}>Reload</button>
+          </div>
+        )}
+        <h1>LifeOS</h1>
+        <Capture />
 
-      <nav className="tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={tab === t.id ? "tab on" : "tab"}
-            onClick={() => {
-              if (t.id === "plan") setPlanDate(null); // opening Plan always starts at tomorrow
-              setOpenArea(null);
-              setTab(t.id);
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+        <nav className="tabs">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className={tab === t.id ? "tab on" : "tab"}
+              onClick={() => {
+                if (t.id === "plan") setPlanDate(null); // opening Plan always starts at tomorrow
+                setOpenArea(null);
+                setTab(t.id);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
 
-      {tab === "dashboard" && (
-        openArea ? (
-          <AreaPage
-            areaId={openArea.areaId}
-            highlightId={openArea.itemId}
-            onBack={() => setOpenArea(null)}
-          />
-        ) : <Dashboard onOpenArea={(areaId, itemId) => setOpenArea({ areaId, itemId })} />
-      )}
-      {tab === "today" && (
-        <Today onPlan={(d) => { setPlanDate(d); setTab("plan"); }} />
-      )}
-      {tab === "plan" && <Plan date={planDate} setDate={setPlanDate} />}
-      {tab === "inbox" && <Inbox />}
-      {tab === "history" && <History />}
-      {tab === "areas" && <Areas />}
-      {tab === "backup" && <Backup />}
-    </main>
+        {tab === "dashboard" && (
+          openArea ? (
+            <AreaPage
+              areaId={openArea.areaId}
+              highlightId={openArea.itemId}
+              onBack={() => setOpenArea(null)}
+            />
+          ) : <Dashboard onOpenArea={(areaId, itemId) => setOpenArea({ areaId, itemId })} />
+        )}
+        {tab === "today" && (
+          <Today onPlan={(d) => { setPlanDate(d); setTab("plan"); }} />
+        )}
+        {tab === "plan" && <Plan date={planDate} setDate={setPlanDate} />}
+        {tab === "inbox" && <Inbox />}
+        {tab === "history" && <History />}
+        {tab === "areas" && <Areas />}
+        {tab === "backup" && <Backup />}
+      </main>
+    </TaskPanelProvider>
   );
 }
