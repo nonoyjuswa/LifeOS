@@ -4,6 +4,7 @@ import {
   type Item, type Recurrence, type Completion,
   type Project, type Goal, type JournalEntry,
   type SyncEvent, type Cursors, type Area, type Concern, planCategoryMigration,
+  type TaskDoc,
 } from "@lifeos/core";
 import type { LifeOSDB } from "./db";
 
@@ -16,12 +17,13 @@ type Records = {
   journal: JournalEntry;
   areas: Area;
   concerns: Concern;
+  docs: TaskDoc;
 };
 export type TableName = keyof Records;
 
 export type Snapshot = { [K in TableName]: Records[K][] };
 
-const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal", "areas", "concerns"];
+const TABLES: TableName[] = ["items", "recurrences", "completions", "projects", "goals", "journal", "areas", "concerns", "docs"];
 const isTable = (name: string): name is TableName => (TABLES as string[]).includes(name);
 
 type Rec = Record<string, unknown>;

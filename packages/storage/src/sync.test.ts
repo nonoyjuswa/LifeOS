@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   createItem, createConcern, completeRecurrence, uncompleteRecurrence, scheduleItem, getToday,
-  type Recurrence,
+  type Recurrence, type TaskDoc,
 } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
@@ -41,6 +41,39 @@ describe("two devices", () => {
 
     expect(await syncBoth(a.store, b.store)).toBe(1);
     expect(await b.store.get("concerns", concern.id)).toEqual(concern);
+  });
+
+  it("syncs a task doc created on one device to the other", async () => {
+    const a = await device("phone");
+    const b = await device("laptop");
+    const doc: TaskDoc = {
+      id: "doc:item-1", itemId: "item-1", body: "Initial notes",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    };
+    await a.store.put("docs", doc);
+
+    expect(await syncBoth(a.store, b.store)).toBe(1);
+    expect(await b.store.get("docs", doc.id)).toEqual(doc);
+  });
+
+  it("keeps the later body edit on both devices", async () => {
+    const a = await device("phone");
+    const b = await device("laptop");
+    const doc: TaskDoc = {
+      id: "doc:item-2", itemId: "item-2", body: "Initial notes",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    };
+    await a.store.put("docs", doc);
+    await syncBoth(a.store, b.store);
+
+    a.time.ms += 1000;
+    b.time.ms += 2000;
+    await a.store.put("docs", { ...doc, body: "Phone edit", updatedAt: a.iso() });
+    await b.store.put("docs", { ...doc, body: "Laptop edit", updatedAt: b.iso() });
+
+    await syncBoth(a.store, b.store);
+    expect(await a.store.get("docs", doc.id)).toMatchObject({ body: "Laptop edit" });
+    expect(await b.store.get("docs", doc.id)).toMatchObject({ body: "Laptop edit" });
   });
 
   it("a capture on one device reaches the other", async () => {

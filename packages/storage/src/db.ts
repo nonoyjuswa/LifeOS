@@ -1,6 +1,6 @@
 import { Dexie, type EntityTable, type Table } from "dexie";
 import type {
-  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent, Area, Concern,
+  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent, Area, Concern, TaskDoc,
 } from "@lifeos/core";
 
 export type Setting = { key: string; value: unknown };
@@ -20,6 +20,7 @@ export type LifeOSDB = Dexie & {
   events: Table<SyncEvent, [string, number]>; // this device's own change log
   areas: EntityTable<Area, "id">;
   concerns: EntityTable<Concern, "id">;
+  docs: EntityTable<TaskDoc, "id">;
 };
 
 export function openDatabase(name = "lifeos"): LifeOSDB {
@@ -50,6 +51,11 @@ export function openDatabase(name = "lifeos"): LifeOSDB {
   // Version 4 adds concerns without changing existing tables.
   db.version(4).stores({
     concerns: "id",
+  });
+
+  // Version 5 adds per-task documents. Existing data is untouched.
+  db.version(5).stores({
+    docs: "id, itemId",
   });
 
   return db;

@@ -25,6 +25,11 @@ export type Item = Base & {
   areaId?: string;
 };
 
+export type TaskDoc = Base & {
+  itemId: string;
+  body: string;
+};
+
 export type Schedule = {
   effectiveFrom: ISODate;
   daysOfWeek: number[]; // 0=Sun ... 6=Sat

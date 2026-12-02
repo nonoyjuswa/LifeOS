@@ -1,7 +1,7 @@
 import { compareHlc } from "./hlc";
 
 export type EntityKind =
-  | "items" | "recurrences" | "completions" | "projects" | "goals" | "journal" | "areas" | "concerns";
+  | "items" | "recurrences" | "completions" | "projects" | "goals" | "journal" | "areas" | "concerns" | "docs";
 
 /** One change to one record. `null` means "this field was cleared". */
 export type SyncEvent = {
