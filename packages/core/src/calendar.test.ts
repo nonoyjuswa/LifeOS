@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  getCalendarMonth, getDashboardStats, monthDays, monthGrid, monthStart,
+  getCalendarMonth, getDashboardStats, getWeekGrid, monthDays, monthGrid, monthStart,
   shiftMonth, shiftWeek, shortLabel, weekDays, weekStart,
 } from "./calendar";
 import type { Area, Item } from "./types";
@@ -193,6 +193,70 @@ describe("getCalendarMonth", () => {
     expect(shortLabel("  a short task ")).toBe("a short task");
     expect(shortLabel("12345", 5)).toBe("12345");
     expect(shortLabel("123456", 5)).toBe("12345…");
+  });
+});
+
+describe("getWeekGrid", () => {
+  const makeGrid = (items: Item[]) => getWeekGrid({
+    date: "2026-11-18", today: "2026-11-18", areas: [], items,
+  });
+
+  it("splits all-day chips from timed chips and groups times by hour", () => {
+    const grid = makeGrid([
+      item("midnight", { dueOn: "2026-11-18", dueTime: "00:30" }),
+      item("late", { dueOn: "2026-11-18", dueTime: "23:45" }),
+      item("all-day", { dueOn: "2026-11-18" }),
+    ]);
+
+    expect(grid.allDay.get("2026-11-18")?.map((chip) => chip.itemId)).toEqual(["all-day"]);
+    expect(grid.timed.get("2026-11-18")?.get(0)?.map((chip) => chip.itemId)).toEqual(["midnight"]);
+    expect(grid.timed.get("2026-11-18")?.get(23)?.map((chip) => chip.itemId)).toEqual(["late"]);
+  });
+
+  it("keeps multi-day starts and middle chips all-day, and splits end chips by time", () => {
+    const grid = makeGrid([
+      item("multi-timed", {
+        startOn: "2026-11-17", dueOn: "2026-11-19", dueTime: "14:30",
+      }),
+      item("multi-no-time", { startOn: "2026-11-17", dueOn: "2026-11-20" }),
+    ]);
+
+    expect(grid.allDay.get("2026-11-17")?.map((chip) => chip.itemId)).toEqual([
+      "multi-timed", "multi-no-time",
+    ]);
+    expect(grid.allDay.get("2026-11-18")?.map((chip) => chip.itemId)).toEqual([
+      "multi-timed", "multi-no-time",
+    ]);
+    expect(grid.timed.get("2026-11-19")?.get(14)?.map((chip) => chip.itemId)).toEqual([
+      "multi-timed",
+    ]);
+    expect(grid.allDay.get("2026-11-20")?.map((chip) => chip.itemId)).toEqual(["multi-no-time"]);
+  });
+
+  it("excludes chips outside the week and always initializes all seven days", () => {
+    const grid = makeGrid([
+      item("before", { dueOn: "2026-11-14" }),
+      item("inside", { dueOn: "2026-11-15" }),
+      item("after", { dueOn: "2026-11-22" }),
+    ]);
+
+    expect(grid.days).toEqual(weekDays("2026-11-18"));
+    expect(grid.days).toHaveLength(7);
+    expect(grid.days.every((day) => grid.allDay.has(day) && grid.timed.has(day))).toBe(true);
+    expect([...grid.allDay.values()].flat().map((chip) => chip.itemId)).toEqual(["inside"]);
+    expect(grid.days.every((day) => grid.timed.get(day)?.size === 0)).toBe(true);
+  });
+
+  it("orders timed chips by time within each hour", () => {
+    const grid = makeGrid([
+      item("later", { dueOn: "2026-11-18", dueTime: "09:45" }),
+      item("earlier", { dueOn: "2026-11-18", dueTime: "09:05" }),
+      item("same-hour-next", { dueOn: "2026-11-18", dueTime: "09:30" }),
+    ]);
+
+    expect(grid.timed.get("2026-11-18")?.get(9)?.map((chip) => chip.itemId)).toEqual([
+      "earlier", "same-hour-next", "later",
+    ]);
   });
 });
 

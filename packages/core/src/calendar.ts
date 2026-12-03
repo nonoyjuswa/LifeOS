@@ -14,6 +14,12 @@ export type CalendarChip = {
   part: "single" | "start" | "middle" | "end";
 };
 
+export type WeekGrid = {
+  days: ISODate[];
+  allDay: Map<ISODate, CalendarChip[]>;
+  timed: Map<ISODate, Map<number, CalendarChip[]>>;
+};
+
 export const monthStart = (date: ISODate): ISODate => `${date.slice(0, 7)}-01`;
 
 export function weekStart(date: ISODate): ISODate {
@@ -118,6 +124,47 @@ export function getCalendarMonth(input: {
     );
   }
   return byDate;
+}
+
+export function getWeekGrid(input: {
+  items: Item[];
+  areas: Area[];
+  date: ISODate;
+  today: ISODate;
+}): WeekGrid {
+  const days = weekDays(input.date);
+  const chipsByDay = getCalendarMonth({
+    items: input.items,
+    areas: input.areas,
+    month: input.date,
+    today: input.today,
+    from: days[0]!,
+    to: days[6]!,
+  });
+  const allDay = new Map<ISODate, CalendarChip[]>();
+  const timed = new Map<ISODate, Map<number, CalendarChip[]>>();
+
+  for (const day of days) {
+    const dayAllDay: CalendarChip[] = [];
+    const dayTimed = new Map<number, CalendarChip[]>();
+    for (const chip of chipsByDay.get(day) ?? []) {
+      if (chip.time && (chip.part === "single" || chip.part === "end")) {
+        const hour = Number(chip.time.slice(0, 2));
+        const hourChips = dayTimed.get(hour) ?? [];
+        hourChips.push(chip);
+        dayTimed.set(hour, hourChips);
+      } else {
+        dayAllDay.push(chip);
+      }
+    }
+    for (const hourChips of dayTimed.values()) {
+      hourChips.sort((a, b) => a.time!.localeCompare(b.time!));
+    }
+    allDay.set(day, dayAllDay);
+    timed.set(day, dayTimed);
+  }
+
+  return { days, allDay, timed };
 }
 
 export function getDashboardStats(input: {

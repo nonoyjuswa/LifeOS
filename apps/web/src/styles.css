@@ -183,6 +183,26 @@ button.secondary { background: var(--line); }
 .chip-time { font-weight: 700; margin-right: 4px; opacity: 0.85; }
 .calendar-chip.is-done { text-decoration: line-through; opacity: 0.72; }
 .calendar-chip.is-overdue { border: 1px solid #ff6b6b; box-shadow: inset 0 0 0 1px #ff6b6b; }
+.week-view { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 12px; }
+.week-head, .week-allday { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); column-gap: 5px; }
+.week-head > div { text-align: center; padding: 6px 0; color: var(--muted); font-size: 0.75rem; }
+.week-head > div:not(:first-child) { display: flex; justify-content: center; gap: 5px; }
+.week-head > div:not(:first-child) { background: #111820; border: 1px solid #252c35; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.week-head .is-today { color: var(--text); background-color: rgba(88, 166, 255, 0.08); }
+.week-head .is-past span:last-child { text-decoration: line-through; }
+.week-allday { min-height: 30px; }
+.week-allday > div { display: flex; flex-direction: column; gap: 3px; padding: 3px; min-width: 0; }
+.week-allday > div:not(:first-child) { background: #111820; border: 1px solid #252c35; border-top: 0; border-bottom: 0; }
+.week-allday > div.is-past { background-color: #0d1117; background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), rgba(139,148,158,0.18) calc(50% - 0.5px), rgba(139,148,158,0.18) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.week-allday > div.is-today { background: rgba(88, 166, 255, 0.05); }
+.week-allday-label { color: var(--muted); font-size: 0.7rem; }
+.week-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.week-scroll-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(24, minmax(46px, auto)); column-gap: 5px; }
+.week-day-background { z-index: 0; background: #111820; border: 1px solid #252c35; border-top: 0; border-radius: 0 0 8px 8px; pointer-events: none; }
+.week-day-background.is-past { background-color: #0d1117; background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), rgba(139,148,158,0.18) calc(50% - 0.5px), rgba(139,148,158,0.18) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.week-day-background.is-today { background-color: rgba(88, 166, 255, 0.05); }
+.week-hour-slot { z-index: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 2px; border-top: 1px solid rgba(139, 148, 158, 0.13); }
+.week-hour-label { font-size: 0.7rem; color: var(--muted); text-align: right; padding-right: 8px; margin-top: -0.5em; }
 .more-chips { background: transparent; color: var(--muted); text-align: left; padding: 1px 3px; font-size: 0.65rem; }
 .more-chips:hover { color: var(--text); }
 .day-pop {
