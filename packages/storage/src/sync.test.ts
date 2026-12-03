@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import {
   createItem, createConcern, completeRecurrence, uncompleteRecurrence, scheduleItem, getToday,
   type Recurrence, type TaskDoc,
+  type WorkSession,
 } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
@@ -54,6 +55,33 @@ describe("two devices", () => {
 
     expect(await syncBoth(a.store, b.store)).toBe(1);
     expect(await b.store.get("docs", doc.id)).toEqual(doc);
+  });
+
+  it("syncs a work session and the later pause edit wins", async () => {
+    const a = await device("phone");
+    const b = await device("laptop");
+    const session: WorkSession = {
+      id: "session-1", itemId: "item-1", startedAt: a.iso(), startedOn: "2026-10-29",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    };
+    await a.store.put("sessions", session);
+    await syncBoth(a.store, b.store);
+    expect(await b.store.get("sessions", session.id)).toEqual(session);
+
+    b.time.ms += 2000;
+    const onB = (await b.store.get("sessions", session.id))!;
+    const pausedAt = b.iso();
+    await b.store.put("sessions", { ...onB, endedAt: pausedAt, updatedAt: pausedAt });
+    await exchange(b.store, a.store);
+    expect(await a.store.get("sessions", session.id)).toMatchObject({ endedAt: pausedAt });
+
+    a.time.ms += 1000;
+    const onA = (await a.store.get("sessions", session.id))!;
+    const laterPause = a.iso();
+    await a.store.put("sessions", { ...onA, endedAt: laterPause, updatedAt: laterPause });
+    await syncBoth(a.store, b.store);
+    expect(await a.store.get("sessions", session.id)).toMatchObject({ endedAt: laterPause });
+    expect(await b.store.get("sessions", session.id)).toEqual(await a.store.get("sessions", session.id));
   });
 
   it("keeps the later body edit on both devices", async () => {

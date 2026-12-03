@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, afterEach } from "vitest";
 import {
-  getToday, scheduleItem, completeItem, createConcern, type Item, type TaskDoc,
+  getToday, scheduleItem, completeItem, createConcern, type Item, type TaskDoc, type WorkSession,
 } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
@@ -74,6 +74,20 @@ describe("capture", () => {
     const reopened = new Store(openDatabase(name));
     open.push(reopened.db);
     expect((await reopened.snapshot()).docs).toEqual([doc]);
+  });
+
+  it("persists work sessions after closing and reopening the database", async () => {
+    const { name, store } = makeStore();
+    const session: WorkSession = {
+      id: "session-1", itemId: "item-1", startedAt: "2026-10-29T10:00:00Z",
+      startedOn: "2026-10-29", createdAt: "2026-10-29T10:00:00Z", updatedAt: "2026-10-29T10:00:00Z",
+    };
+    await store.put("sessions", session);
+    store.db.close();
+
+    const reopened = new Store(openDatabase(name));
+    open.push(reopened.db);
+    expect((await reopened.snapshot()).sessions).toEqual([session]);
   });
 });
 

@@ -34,6 +34,13 @@ export type TaskDoc = Base & {
   body: string;
 };
 
+export type WorkSession = Base & {
+  itemId: string;
+  startedAt: Timestamp;
+  endedAt?: Timestamp; // No endedAt means it is running.
+  startedOn: ISODate; // The logical day (4 a.m. rule) it started on.
+};
+
 export type Schedule = {
   effectiveFrom: ISODate;
   daysOfWeek: number[]; // 0=Sun ... 6=Sat

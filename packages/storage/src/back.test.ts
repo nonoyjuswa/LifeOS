@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
 import { exportBackup, importBackup } from "./backup";
-import { createConcern, type TaskDoc } from "@lifeos/core";
+import { createConcern, type TaskDoc, type WorkSession } from "@lifeos/core";
 
 const open: LifeOSDB[] = [];
 let n = 0;
@@ -49,16 +49,31 @@ describe("export and import", () => {
     expect((await b.snapshot()).docs).toEqual([doc]);
   });
 
-  it("imports an old-style backup without a docs table", async () => {
+  it("exports and imports work sessions", async () => {
+    const a = makeStore();
+    const b = makeStore();
+    const session: WorkSession = {
+      id: "session-1", itemId: "item-1", startedAt: "2026-10-29T10:00:00Z",
+      startedOn: "2026-10-29", createdAt: "2026-10-29T10:00:00Z", updatedAt: "2026-10-29T10:00:00Z",
+    };
+    await a.put("sessions", session);
+
+    await importBackup(b, await backupText(a));
+    expect((await b.snapshot()).sessions).toEqual([session]);
+  });
+
+  it("imports an old-style backup without sessions or docs tables", async () => {
     const a = makeStore();
     const b = makeStore();
     await a.capture("legacy task");
     const oldBackup = JSON.parse(await backupText(a)) as { data: Record<string, unknown> };
     delete oldBackup.data.docs;
+    delete oldBackup.data.sessions;
 
     await importBackup(b, JSON.stringify(oldBackup));
     expect((await b.snapshot()).items).toHaveLength(1);
     expect((await b.snapshot()).docs).toEqual([]);
+    expect((await b.snapshot()).sessions).toEqual([]);
   });
 
   it("moves everything to an empty device, including soft deletes", async () => {

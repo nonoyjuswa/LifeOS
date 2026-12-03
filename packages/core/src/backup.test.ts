@@ -12,7 +12,7 @@ function item(id: string, over: Partial<Item> = {}): Item {
 }
 
 const empty = (): BackupData => ({
-  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [], concerns: [], docs: [],
+  items: [], recurrences: [], completions: [], projects: [], goals: [], journal: [], areas: [], concerns: [], docs: [], sessions: [],
 });
 
 describe("parseBackup", () => {
@@ -30,6 +30,7 @@ describe("parseBackup", () => {
     expect(parsed.data.goals).toEqual([]);
     expect(parsed.data.concerns).toEqual([]);
     expect(parsed.data.docs).toEqual([]);
+    expect(parsed.data.sessions).toEqual([]);
     expect(parsed.data.items).toHaveLength(1);
   });
 

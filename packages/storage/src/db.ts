@@ -1,6 +1,6 @@
 import { Dexie, type EntityTable, type Table } from "dexie";
 import type {
-  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent, Area, Concern, TaskDoc,
+  Item, Recurrence, Completion, Project, Goal, JournalEntry, SyncEvent, Area, Concern, TaskDoc, WorkSession,
 } from "@lifeos/core";
 
 export type Setting = { key: string; value: unknown };
@@ -21,6 +21,7 @@ export type LifeOSDB = Dexie & {
   areas: EntityTable<Area, "id">;
   concerns: EntityTable<Concern, "id">;
   docs: EntityTable<TaskDoc, "id">;
+  sessions: EntityTable<WorkSession, "id">;
 };
 
 export function openDatabase(name = "lifeos"): LifeOSDB {
@@ -56,6 +57,11 @@ export function openDatabase(name = "lifeos"): LifeOSDB {
   // Version 5 adds per-task documents. Existing data is untouched.
   db.version(5).stores({
     docs: "id, itemId",
+  });
+
+  // Version 6 adds work sessions. Existing data is untouched.
+  db.version(6).stores({
+    sessions: "id, itemId, startedOn",
   });
 
   return db;
