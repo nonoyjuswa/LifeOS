@@ -211,11 +211,20 @@ button.secondary { background: var(--line); }
 .area-tiles { display: block; column-width: 250px; column-gap: 12px; }
 .area-tile, .area-add-tile { min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); transition: transform 140ms ease, box-shadow 140ms ease; }
 .area-tile, .area-add-tile { break-inside: avoid; margin-bottom: 12px; }
-.area-tile { border: 1px solid color-mix(in srgb, var(--area-color) 65%, var(--line)); border-top: 5px solid var(--area-color); background: color-mix(in srgb, var(--area-color) 12%, var(--panel)); }
+.area-tile { position: relative; border: 1px solid color-mix(in srgb, var(--area-color) 65%, var(--line)); background: color-mix(in srgb, var(--area-color) 12%, var(--panel)); }
 .area-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3); }
 .area-tile.drop-target { outline: 2px dashed var(--area-color); outline-offset: 2px; }
-.area-tile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 12px 2px; }
-.area-grip { cursor: grab; color: var(--muted); user-select: none; padding: 0 6px; }
+.area-handle { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--area-color); display: flex; align-items: center; justify-content: center; cursor: grab; z-index: 3; color: #0d1117; transition: height 120ms ease; }
+.area-handle::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; }
+.area-handle .dots { opacity: 0; font-size: 10px; letter-spacing: 3px; line-height: 1; pointer-events: none; transition: opacity 120ms; }
+.area-handle:hover { height: 12px; }
+.area-handle:hover .dots { opacity: 1; }
+.area-handle:active { cursor: grabbing; }
+@media (hover: none) {
+  .area-handle { height: 5px; pointer-events: none; }
+  .area-handle .dots { display: none; }
+}
+.area-tile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 18px 12px 2px; }
 .area-title { padding: 0; background: transparent; color: var(--text); text-align: left; font: 500 1.45rem/1 "Caveat", cursive; }
 .area-title:hover { color: var(--area-color); }
 .area-progress-label { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }

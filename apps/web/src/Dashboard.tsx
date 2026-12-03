@@ -59,19 +59,19 @@ function AreaBox({
         onMove(Number(event.dataTransfer.getData("application/x-lifeos-area")), index);
       }}
     >
+      <div
+        className="area-handle"
+        draggable="true"
+        title="Drag to reorder"
+        aria-label="Drag to reorder"
+        onDragStart={(event) => {
+          event.dataTransfer.setData("application/x-lifeos-area", String(index));
+          event.dataTransfer.effectAllowed = "move";
+          if (tileRef.current) event.dataTransfer.setDragImage(tileRef.current, 24, 16);
+        }}
+      ><span className="dots">•••</span></div>
       <header className="area-tile-head">
         <button className="area-title" onClick={() => onOpenArea(box.area.id)}>{box.area.name}</button>
-        <span
-          className="area-grip"
-          draggable="true"
-          title="Drag to reorder"
-          aria-label="Drag to reorder"
-          onDragStart={(event) => {
-            event.dataTransfer.setData("application/x-lifeos-area", String(index));
-            event.dataTransfer.effectAllowed = "move";
-            if (tileRef.current) event.dataTransfer.setDragImage(tileRef.current, 24, 16);
-          }}
-        >⠿</span>
         <span className="area-progress-label">{box.done}/{total}</span>
       </header>
       <div className="area-progress" role="progressbar" aria-label={`${box.area.name} progress`} aria-valuenow={box.done} aria-valuemax={total || 1}>
