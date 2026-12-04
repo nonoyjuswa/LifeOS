@@ -1,5 +1,7 @@
 import type { TaskDoc, Timestamp } from "./types";
 
+export type ChecklistProgress = { done: number; total: number };
+
 export function docIdFor(itemId: string): string {
   return `doc:${itemId}`;
 }
@@ -86,6 +88,48 @@ export function deleteDoc(doc: TaskDoc, now: Timestamp): TaskDoc {
 
 export function findDoc(docs: TaskDoc[], itemId: string): TaskDoc | undefined {
   return docs.find((doc) => doc.itemId === itemId && !doc.deletedAt);
+}
+
+export function checklistProgress(body: string): ChecklistProgress {
+  let done = 0;
+  let total = 0;
+  let fence: { character: string; length: number } | undefined;
+
+  for (const line of body.split(/\r?\n/)) {
+    if (fence) {
+      if (new RegExp(`^ {0,3}${fence.character}{${fence.length},}[ \\t]*$`).test(line)) {
+        fence = undefined;
+      }
+      continue;
+    }
+
+    const fenceMarker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fenceMarker) {
+      fence = { character: fenceMarker[0]!, length: fenceMarker.length };
+      continue;
+    }
+
+    const task = /^[ \t]*[-*+] \[([ xX])\] (.*)$/.exec(line);
+    if (!task || !task[2]!.trim()) continue;
+    total++;
+    if (task[1]!.toLowerCase() === "x") done++;
+  }
+
+  return { done, total };
+}
+
+export function getChecklistProgress(docs: TaskDoc[]): Map<string, ChecklistProgress> {
+  const progress = new Map<string, ChecklistProgress>();
+  for (const doc of docs) {
+    if (doc.deletedAt) continue;
+    const checklist = checklistProgress(doc.body);
+    if (checklist.total > 0) progress.set(doc.itemId, checklist);
+  }
+  return progress;
+}
+
+export function checklistLeft(progress?: ChecklistProgress): number {
+  return progress ? progress.total - progress.done : 0;
 }
 
 export function toggleChecklistLine(body: string, lineIndex: number): string {

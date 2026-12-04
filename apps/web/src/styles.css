@@ -81,6 +81,15 @@ h4 { font-size: 0.85rem; margin: 14px 0 6px; }
 .row label { display: flex; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; }
 .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .row.done .label { text-decoration: line-through; color: var(--muted); }
+.progress-wrap { display: flex; align-items: center; gap: 8px; width: 100%; }
+.progress { flex: 1; height: 4px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.progress.complete span { background: #3fb950; }
+.progress-label { color: var(--muted); font-size: 0.7rem; }
+.area-task-body, .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.past-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.past-done label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.8rem; }
+.past-done .error { flex-basis: 100%; }
 .time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 8px; }
@@ -315,7 +324,8 @@ button.secondary { background: var(--line); }
 .area-page-tasks { list-style: none; margin: 0; padding: 0; }
 .area-page-task { display: grid; grid-template-columns: 26px minmax(0, 1fr) 145px auto; gap: 10px; align-items: center; padding: 10px 12px; margin-bottom: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .area-task-check { display: flex; }
-.area-page-task-name { display: flex; align-items: center; min-width: 0; }
+.area-page-task-name { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.area-task-heading { display: flex; align-items: center; min-width: 0; }
 .area-page-task.is-done .area-task-text { text-decoration: line-through; color: var(--muted); }
 .area-task-text { background: transparent; color: inherit; font: inherit; padding: 0; text-align: left; flex: 1; cursor: pointer; overflow-wrap: anywhere; }
 .area-task-text:hover { text-decoration: underline; }
@@ -464,6 +474,7 @@ button.secondary { background: var(--line); }
 .deadline-editor label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.8rem; }
 .deadline-editor .error { flex-basis: 100%; }
 .prop-status { flex-wrap: wrap; }
+.prop-hint { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; margin: 0; }
 .doc-divider { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 8px 0 16px; }
 .doc-modes { display: flex; gap: 8px; margin-bottom: 8px; }
 .doc-modes button { background: var(--line); padding: 6px 12px; font-size: 0.85rem; }

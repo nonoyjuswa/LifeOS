@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { addDays, type Item } from "@lifeos/core";
 import { db } from "./store";
 import { useLive } from "./useLive";
 import { useToday } from "./useToday";
 import { useSnapshot } from "./useSnapshot";
 import { AreaPicker } from "./AreaPicker";
-import { planItem, checkItem, drop } from "./actions";
+import { completeTask, planItem, drop } from "./actions";
 
 export function Inbox() {
+  const [error, setError] = useState("");
   const today = useToday();
   const areas = useSnapshot()?.areas ?? [];
   const items = useLive(async () => {
@@ -16,6 +18,15 @@ export function Inbox() {
       .toArray();
     return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [] as Item[]);
+
+  async function markDone(item: Item) {
+    try {
+      await completeTask(item, today);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't complete task");
+    }
+  }
 
   return (
     <section>
@@ -32,12 +43,13 @@ export function Inbox() {
               <AreaPicker item={item} areas={areas} />
               <button onClick={() => void planItem(item, today)}>Today</button>
               <button onClick={() => void planItem(item, addDays(today, 1))}>Tomorrow</button>
-              <button onClick={() => void checkItem(item, today)}>Already done</button>
+              <button onClick={() => void markDone(item)}>Already done</button>
               <button className="danger" onClick={() => void drop(item)}>Drop</button>
             </div>
           </li>
         ))}
       </ul>
+      {error && <p className="error">{error}</p>}
     </section>
   );
 }

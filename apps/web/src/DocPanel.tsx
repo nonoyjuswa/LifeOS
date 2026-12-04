@@ -2,13 +2,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Editor } from "@tiptap/core";
 import {
-  DOC_TEMPLATES, docFile, getTaskMark, type Area, type Item, type Priority, type TaskDoc,
+  checklistLeft, checklistProgress, DOC_TEMPLATES, docFile, getTaskMark,
+  type Area, type Item, type Priority, type TaskDoc,
 } from "@lifeos/core";
-import { changeDeadline, changeDueTime, changePriority, checkItem, planItem, removeTaskDoc, renameTask, saveTaskDoc, uncheckItem } from "./actions";
+import {
+  changeDeadline, changeDueTime, changePriority, completeTask, planItem, removeTaskDoc,
+  renameTask, saveTaskDoc, uncheckItem,
+} from "./actions";
 import { AreaPicker } from "./AreaPicker";
 import { compactTime, shortDate, TIME_PRESETS } from "./dates";
 import { downloadText } from "./download";
 import { NoteEditor } from "./NoteEditor";
+import { PastDone } from "./PastDone";
+import { ProgressBar } from "./ProgressBar";
 import { StatusMark } from "./StatusMark";
 import { useToday } from "./useToday";
 
@@ -25,6 +31,7 @@ export function DocPanel({ item, doc, areas, onClose }: {
   const [title, setTitle] = useState(item.text);
   const [deadlineOpen, setDeadlineOpen] = useState(false);
   const [deadlineError, setDeadlineError] = useState("");
+  const [completionError, setCompletionError] = useState("");
   const [draft, setDraft] = useState(initialBody);
   const [view, setView] = useState<View>("page");
   const [editorKey, setEditorKey] = useState(0);
@@ -43,6 +50,8 @@ export function DocPanel({ item, doc, areas, onClose }: {
   const focusEditorOnReady = useRef(false);
   const today = useToday();
   const mark = getTaskMark(item, today);
+  const progress = checklistProgress(draft);
+  const remaining = checklistLeft(progress);
   const area = areas.find((candidate) => candidate.id === item.areaId);
 
   useEffect(() => {
@@ -172,6 +181,16 @@ export function DocPanel({ item, doc, areas, onClose }: {
       setDeadlineError("");
     } catch (e) {
       setDeadlineError(e instanceof Error ? e.message : "Couldn't update deadline");
+    }
+  }
+
+  async function markDone() {
+    try {
+      await flush();
+      await completeTask(item, today);
+      setCompletionError("");
+    } catch (e) {
+      setCompletionError(e instanceof Error ? e.message : "Couldn't complete task");
     }
   }
 
@@ -312,6 +331,14 @@ export function DocPanel({ item, doc, areas, onClose }: {
               </select>
             </div>
           </div>
+          {progress.total > 0 && (
+            <div className="prop">
+              <span className="prop-label">Progress</span>
+              <div className="prop-value">
+                <ProgressBar done={progress.done} total={progress.total} label />
+              </div>
+            </div>
+          )}
           <div className="prop">
             <span className="prop-label">Deadline</span>
             <div className="prop-value deadline-value">
@@ -393,14 +420,22 @@ export function DocPanel({ item, doc, areas, onClose }: {
             <div className="prop-value prop-status">
               <StatusMark item={item} today={today} />
               <span>{mark === "done" ? "Done" : mark === "today" ? "Planned for today" : "Not planned"}</span>
-              {/* Completion is only offered for tasks planned for today. */}
+              {/* Marking done for today is only offered when planned for today. */}
               {mark === "open" && (
-                <button className="prop-button" type="button" onClick={() => void planItem(item, today)}>
-                  Do today
-                </button>
+                <>
+                  <button className="prop-button" type="button" onClick={() => void planItem(item, today)}>
+                    Do today
+                  </button>
+                  <PastDone item={item} today={today} />
+                </>
               )}
               {mark === "today" && (
-                <button className="prop-button" type="button" onClick={() => void checkItem(item, today)}>
+                <button
+                  className="prop-button"
+                  type="button"
+                  disabled={remaining > 0}
+                  onClick={() => void markDone()}
+                >
                   Mark done
                 </button>
               )}
@@ -409,6 +444,12 @@ export function DocPanel({ item, doc, areas, onClose }: {
                   Reopen
                 </button>
               )}
+              {remaining > 0 && (
+                <p className="prop-hint">
+                  Finish the checklist first ({progress.done} of {progress.total} done)
+                </p>
+              )}
+              {completionError && <p className="error">{completionError}</p>}
             </div>
           </div>
         </div>

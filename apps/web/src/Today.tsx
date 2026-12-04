@@ -1,24 +1,59 @@
-import { getToday, type TodayEntry } from "@lifeos/core";
+import { useState } from "react";
+import {
+  checklistLeft, getChecklistProgress, getToday,
+  type ChecklistProgress, type TodayEntry,
+} from "@lifeos/core";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import {
-  checkItem, uncheckItem, tickRecurrence, untickRecurrence, planItem, drop,
+  completeTask, uncheckItem, tickRecurrence, untickRecurrence, planItem, drop,
 } from "./actions";
+import { PastDone } from "./PastDone";
+import { ProgressBar } from "./ProgressBar";
 
-function Row({ entry, date, done }: { entry: TodayEntry; date: string; done: boolean }) {
-  function toggle() {
+function Row({
+  entry, date, done, progress, onError,
+}: {
+  entry: TodayEntry;
+  date: string;
+  done: boolean;
+  progress?: ChecklistProgress;
+  onError: (message: string) => void;
+}) {
+  async function toggle() {
     if (entry.kind === "item" && entry.item) {
-      void (done ? uncheckItem(entry.item) : checkItem(entry.item, date));
+      if (done) {
+        await uncheckItem(entry.item);
+      } else {
+        try {
+          await completeTask(entry.item, date);
+          onError("");
+        } catch (error) {
+          onError(error instanceof Error ? error.message : "Couldn't complete task");
+        }
+      }
     } else if (entry.kind === "recurrence" && entry.recurrence) {
       void (done ? untickRecurrence(entry.recurrence, date) : tickRecurrence(entry.recurrence, date));
     }
   }
+  const remaining = entry.kind === "item" ? checklistLeft(progress) : 0;
   return (
     <li className={done ? "row done" : "row"}>
       <label>
-        <input type="checkbox" checked={done} onChange={toggle} />
+        <input
+          type="checkbox"
+          checked={done}
+          disabled={remaining > 0}
+          title={remaining > 0
+            ? `Finish the checklist first (${progress?.done ?? 0} of ${progress?.total ?? 0} done)`
+            : undefined}
+          onChange={() => void toggle()}
+        />
         {entry.time && <span className="time">{entry.time}</span>}
-        <span className="label">{entry.text}</span>
+        <div className="row-body">
+          <span className="label">{entry.text}</span>
+          <ProgressBar done={progress?.done ?? 0} total={progress?.total ?? 0} />
+        </div>
         {entry.kind === "recurrence" && <span className="tag">repeats</span>}
       </label>
     </li>
@@ -28,8 +63,10 @@ function Row({ entry, date, done }: { entry: TodayEntry; date: string; done: boo
 export function Today({ onPlan }: { onPlan: (date: string) => void }) {
   const date = useToday();
   const snap = useSnapshot();
+  const [error, setError] = useState("");
   if (!snap) return <p className="empty">Loading…</p>;
 
+  const progress = getChecklistProgress(snap.docs);
   const view = getToday({
     date,
     items: snap.items,
@@ -45,6 +82,7 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
   return (
     <section>
       <h2>{pretty}</h2>
+      {error && <p className="error">{error}</p>}
 
       {view.needsPlanning && (
         <div className="banner">
@@ -53,15 +91,16 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
         </div>
       )}
 
-      {view.needsPlanning && view.leftovers.length > 0 && (
+      {view.leftovers.length > 0 && (
         <div className="block">
-          <h3>Left over from earlier</h3>
+          <h3>Left over from earlier <span className="count">{view.leftovers.length}</span></h3>
           <ul className="list">
             {view.leftovers.map((item) => (
               <li key={item.id} className="card">
                 <div className="text">{item.text}</div>
                 <div className="actions">
                   <button onClick={() => void planItem(item, date)}>Do today</button>
+                  <PastDone item={item} today={date} />
                   <button className="danger" onClick={() => void drop(item)}>Drop</button>
                 </div>
               </li>
@@ -88,7 +127,16 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
 
       {view.todo.length > 0 && (
         <ul className="list">
-          {view.todo.map((e) => <Row key={`${e.kind}:${e.id}`} entry={e} date={date} done={false} />)}
+          {view.todo.map((e) => (
+            <Row
+              key={`${e.kind}:${e.id}`}
+              entry={e}
+              date={date}
+              done={false}
+              progress={e.item ? progress.get(e.item.id) : undefined}
+              onError={setError}
+            />
+          ))}
         </ul>
       )}
 
@@ -102,7 +150,16 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
         <div className="block">
           <h3>Done <span className="count">{view.done.length}</span></h3>
           <ul className="list">
-            {view.done.map((e) => <Row key={`${e.kind}:${e.id}`} entry={e} date={date} done />)}
+            {view.done.map((e) => (
+              <Row
+                key={`${e.kind}:${e.id}`}
+                entry={e}
+                date={date}
+                done
+                progress={e.item ? progress.get(e.item.id) : undefined}
+                onError={setError}
+              />
+            ))}
           </ul>
         </div>
       )}

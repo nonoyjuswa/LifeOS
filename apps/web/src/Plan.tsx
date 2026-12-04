@@ -5,6 +5,7 @@ import { useToday } from "./useToday";
 import { Repeating } from "./Repeating";
 import { AreaPicker } from "./AreaPicker";
 import { planItem, toBacklog, drop, changeTime, reorder } from "./actions";
+import { PastDone } from "./PastDone";
 
 function Card({ item, areas, children }: { item: Item; areas: Area[]; children: ReactNode }) {
   return (
@@ -57,6 +58,7 @@ export function Plan({
             {plan.leftovers.map((item) => (
               <Card key={item.id} item={item} areas={snap.areas}>
                 <button onClick={() => void planItem(item, planDate)}>Move to {label}</button>
+                <PastDone item={item} today={today} />
                 <button onClick={() => void toBacklog(item)}>Backlog</button>
                 <button className="danger" onClick={() => void drop(item)}>Drop</button>
               </Card>

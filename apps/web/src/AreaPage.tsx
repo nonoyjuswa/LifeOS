@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { AREA_COLORS, findDoc, getTaskMark, sortByUrgency, type Area, type Item } from "@lifeos/core";
+import {
+  AREA_COLORS, findDoc, getChecklistProgress, getTaskMark, sortByUrgency,
+  type Area, type ChecklistProgress, type Item,
+} from "@lifeos/core";
 import { addAreaTask, changeDue, drop, editAreaColor, editAreaName, planItem, uncheckItem } from "./actions";
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import { StatusMark } from "./StatusMark";
 import { useTaskPanel } from "./TaskPanel";
+import { ProgressBar } from "./ProgressBar";
 
 export function AreaPage({ areaId, highlightId, onBack }: {
   areaId: string;
@@ -42,6 +46,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   if (!snap) return <p className="empty">Loading…</p>;
 
   const area = snap.areas.find((candidate) => candidate.id === areaId);
+  const progress = getChecklistProgress(snap.docs);
   const areas = snap.areas;
   const tasks = snap.items.filter((item) =>
     !item.deletedAt && item.status !== "archived" &&
@@ -155,6 +160,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
               highlight={item.id === highlightId}
               highlightRef={highlightRef}
               hasDoc={Boolean(findDoc(snap.docs, item.id))}
+              progress={progress.get(item.id)}
             />
           ))}
         </ul>
@@ -174,6 +180,7 @@ export function AreaPage({ areaId, highlightId, onBack }: {
                   highlight={item.id === highlightId}
                   highlightRef={highlightRef}
                   hasDoc={Boolean(findDoc(snap.docs, item.id))}
+                  progress={progress.get(item.id)}
                 />
               ))}
             </ul>
@@ -184,12 +191,13 @@ export function AreaPage({ areaId, highlightId, onBack }: {
   );
 }
 
-function TaskRow({ item, today, highlight, highlightRef, hasDoc }: {
+function TaskRow({ item, today, highlight, highlightRef, hasDoc, progress }: {
   item: Item;
   today: string;
   highlight: boolean;
   highlightRef: React.RefObject<HTMLLIElement | null>;
   hasDoc: boolean;
+  progress?: ChecklistProgress;
 }) {
   const { openTask } = useTaskPanel();
   const done = item.status === "done";
@@ -198,8 +206,11 @@ function TaskRow({ item, today, highlight, highlightRef, hasDoc }: {
     <li ref={highlight ? highlightRef : undefined} className={`area-page-task${done ? " is-done" : ""}`}>
       <span className="area-task-check"><StatusMark item={item} today={today} /></span>
       <div className="area-page-task-name">
-        <button className="area-task-text" data-task-trigger onClick={() => openTask(item.id)}>{item.text}</button>
-        {hasDoc && <span className="tag">notes</span>}
+        <div className="area-task-heading">
+          <button className="area-task-text" data-task-trigger onClick={() => openTask(item.id)}>{item.text}</button>
+          {hasDoc && <span className="tag">notes</span>}
+        </div>
+        <ProgressBar done={progress?.done ?? 0} total={progress?.total ?? 0} />
       </div>
       <input
         type="date"

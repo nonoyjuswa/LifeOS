@@ -4,17 +4,29 @@ import {
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, moveArea, type Area,
   createAreaTask, setItemDue, setItemDueTime, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
-  saveDoc, deleteDoc, docIdFor,
+  saveDoc, deleteDoc, docIdFor, checklistLeft, checklistProgress, pauseWork,
   renameItem, setItemPriority,
   type Item, type Recurrence, type ISODate, type ISOTime, type NewRecurrence, type Concern, type TaskDoc, type Priority,
 } from "@lifeos/core";
-import { store } from "./store";
+import { db, store } from "./store";
 
 export const now = () => new Date().toISOString();
 
 // ---- Items ----
-export const checkItem = (item: Item, on: ISODate) =>
-  store.put("items", completeItem(item, now(), on));
+export async function completeTask(item: Item, on: ISODate): Promise<void> {
+  const doc = await store.get("docs", docIdFor(item.id));
+  if (doc && !doc.deletedAt) {
+    const progress = checklistProgress(doc.body);
+    if (checklistLeft(progress) > 0) {
+      throw new Error(`Finish the checklist first (${progress.done} of ${progress.total} done)`);
+    }
+  }
+
+  const mine = await db.sessions.where("itemId").equals(item.id).toArray();
+  const closed = pauseWork(mine, item.id, now());
+  if (closed.length) await store.putMany("sessions", closed);
+  await store.put("items", completeItem(item, now(), on));
+}
 export const uncheckItem = (item: Item) =>
   store.put("items", uncompleteItem(item, now()));
 export const planItem = (item: Item, date: ISODate) =>

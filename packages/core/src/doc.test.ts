@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
-  DOC_TEMPLATES, deleteDoc, docFile, docIdFor, findDoc, omitEmptySections, saveDoc, toggleChecklistLine,
+  DOC_TEMPLATES, checklistLeft, checklistProgress, deleteDoc, docFile, docIdFor, findDoc,
+  getChecklistProgress, omitEmptySections, saveDoc, toggleChecklistLine,
 } from "./doc";
 import type { TaskDoc } from "./types";
 
@@ -73,6 +74,39 @@ describe("toggleChecklistLine", () => {
 
   it("does not change other lines", () => {
     expect(toggleChecklistLine("One\n- [ ] Two\nThree", 1)).toBe("One\n- [x] Two\nThree");
+  });
+});
+
+describe("checklist progress", () => {
+  it("counts checked and unchecked items and ignores empty items", () => {
+    expect(checklistProgress("- [ ] First\n- [x] Second\n- [ ]   \n- [X] Third")).toEqual({
+      done: 2, total: 3,
+    });
+  });
+
+  it("counts nested items and alternate bullets", () => {
+    expect(checklistProgress("  - [ ] Nested\n* [x] Star\n+ [ ] Plus")).toEqual({
+      done: 1, total: 3,
+    });
+  });
+
+  it("ignores checklist items inside fenced code", () => {
+    expect(checklistProgress("- [ ] Real\n```\n- [x] Example\n~~~\n- [ ] Also example\n~~~\n```\n- [x] Real done"))
+      .toEqual({ done: 1, total: 2 });
+  });
+
+  it("maps live docs with checklists and skips deleted docs and empty checklists", () => {
+    const live = doc("doc:live", "live", { body: "- [x] Done\n- [ ] Left" });
+    const deleted = doc("doc:deleted", "deleted", { body: "- [ ] Hidden", deletedAt: now });
+    const empty = doc("doc:empty", "empty", { body: "- [ ] \nPlain text" });
+    expect(getChecklistProgress([live, deleted, empty])).toEqual(new Map([
+      ["live", { done: 1, total: 2 }],
+    ]));
+  });
+
+  it("counts unchecked items remaining, with no remaining count when absent", () => {
+    expect(checklistLeft(undefined)).toBe(0);
+    expect(checklistLeft({ done: 2, total: 5 })).toBe(3);
   });
 });
 
