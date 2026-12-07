@@ -3,7 +3,7 @@ import type React from "react";
 import {
   activeAreas, addDays, AREA_COLORS, BOX_LIMIT, getAreaOverview, getDashboardStats, pickQuote, QUOTES,
   splitBoxItems, weekStart,
-  getChecklistProgress,
+  getChecklistProgress, getInProgress,
   type Area, type AreaBox as AreaBoxData, type ChecklistProgress, type ISODate, type Item,
 } from "@lifeos/core";
 import { dropArea, editAreaColor, newArea } from "./actions";
@@ -24,12 +24,13 @@ function greeting(): string {
 }
 
 function AreaBox({
-  box, today, areas, checklistProgress, onOpenArea, filtered, index, onMove,
+  box, today, areas, checklistProgress, running, onOpenArea, filtered, index, onMove,
 }: {
   box: AreaBoxData;
   today: ISODate;
   areas: Area[];
   checklistProgress: Map<string, ChecklistProgress>;
+  running: Set<string>;
   onOpenArea: (areaId: string, itemId?: string) => void;
   filtered: boolean;
   index: number;
@@ -84,7 +85,7 @@ function AreaBox({
         <p className="area-empty">{filtered ? "Nothing this week." : "No tasks yet."}</p>
       ) : (
         <div className="area-task-list">
-          {shown.map((item) => <AreaTaskRow key={item.id} item={item} today={today} progress={checklistProgress.get(item.id)} />)}
+          {shown.map((item) => <AreaTaskRow key={item.id} item={item} today={today} progress={checklistProgress.get(item.id)} running={running.has(item.id)} />)}
           {visible.length > BOX_LIMIT && (
             <button className="dash-more" onClick={() => setShowAll(!showAll)}>
               {showAll ? "Show less" : `Show ${visible.length - BOX_LIMIT} more`}
@@ -95,7 +96,7 @@ function AreaBox({
               <button className="dash-more" onClick={() => setShowDone(!showDone)}>
                 {showDone ? "▾" : "▸"} Done ({folded.length})
               </button>
-              {showDone && folded.map((item) => <AreaTaskRow key={item.id} item={item} today={today} progress={checklistProgress.get(item.id)} />)}
+              {showDone && folded.map((item) => <AreaTaskRow key={item.id} item={item} today={today} progress={checklistProgress.get(item.id)} running={running.has(item.id)} />)}
             </>
           )}
         </div>
@@ -104,10 +105,11 @@ function AreaBox({
   );
 }
 
-function AreaTaskRow({ item, today, progress }: {
+function AreaTaskRow({ item, today, progress, running }: {
   item: Item;
   today: ISODate;
   progress?: ChecklistProgress;
+  running: boolean;
 }) {
   const { openTask } = useTaskPanel();
   const done = item.status === "done";
@@ -126,6 +128,7 @@ function AreaTaskRow({ item, today, progress }: {
           ▲
         </span>
       )}
+      {running && <span className="working-tag">working</span>}
       {item.dueOn && (
         <span className={`due-tag${!done && item.dueOn < today ? " overdue" : ""}`}>
           {shortDate(item.dueOn)}{item.dueTime ? ` · ${compactTime(item.dueTime)}` : ""}
@@ -281,6 +284,7 @@ export function Dashboard({ onOpenArea }: {
 
   const stats = getDashboardStats({ items: snap.items, today });
   const progress = getChecklistProgress(snap.docs);
+  const running = new Set(getInProgress(snap.items, snap.sessions).map(({ item }) => item.id));
   const firstDayOfWeek = weekStart(anchor);
   const range = view === "week"
     ? { from: firstDayOfWeek, to: addDays(firstDayOfWeek, 6) }
@@ -371,6 +375,7 @@ export function Dashboard({ onOpenArea }: {
                   today={today}
                   areas={snap.areas}
                   checklistProgress={progress}
+                  running={running}
                   onOpenArea={onOpenArea}
                   filtered={!!range}
                   index={index}

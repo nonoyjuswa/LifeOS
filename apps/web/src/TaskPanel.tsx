@@ -83,7 +83,7 @@ export function TaskPanelProvider({ children }: { children: ReactNode }) {
       {children}
       <div ref={drawerRef} className={open ? "task-drawer open" : "task-drawer"} aria-hidden={!open}>
         {snap && item && (
-          <DocPanel key={item.id} item={item} doc={doc} areas={snap.areas} onClose={closeTask} />
+          <DocPanel key={item.id} item={item} doc={doc} areas={snap.areas} sessions={snap.sessions} onClose={closeTask} />
         )}
       </div>
     </TaskPanelContext.Provider>

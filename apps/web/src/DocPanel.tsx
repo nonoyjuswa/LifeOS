@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Editor } from "@tiptap/core";
 import {
-  checklistLeft, checklistProgress, DOC_TEMPLATES, docFile, getTaskMark,
-  type Area, type Item, type Priority, type TaskDoc,
+  checklistLeft, checklistProgress, DOC_TEMPLATES, docFile, formatDuration, getTaskMark,
+  isStale, sessionsOf, workedMs,
+  type Area, type Item, type Priority, type TaskDoc, type WorkSession,
 } from "@lifeos/core";
 import {
-  changeDeadline, changeDueTime, changePriority, completeTask, planItem, removeTaskDoc,
+  changeDeadline, changeDueTime, changePriority, completeTask, pauseTask, planItem, removeTaskDoc, startTask,
   renameTask, saveTaskDoc, uncheckItem,
 } from "./actions";
 import { AreaPicker } from "./AreaPicker";
@@ -17,21 +18,23 @@ import { PastDone } from "./PastDone";
 import { ProgressBar } from "./ProgressBar";
 import { StatusMark } from "./StatusMark";
 import { useToday } from "./useToday";
+import { useNow } from "./useNow";
 
 type View = "page" | "source";
 type SaveStatus = "" | "Saving…" | "Saved" | "Couldn't save";
 
-export function DocPanel({ item, doc, areas, onClose }: {
+export function DocPanel({ item, doc, areas, sessions, onClose }: {
   item: Item;
   doc: TaskDoc | undefined;
   areas: Area[];
+  sessions: WorkSession[];
   onClose: () => void;
 }) {
   const initialBody = doc?.body ?? "";
   const [title, setTitle] = useState(item.text);
   const [deadlineOpen, setDeadlineOpen] = useState(false);
   const [deadlineError, setDeadlineError] = useState("");
-  const [completionError, setCompletionError] = useState("");
+  const [statusError, setStatusError] = useState("");
   const [draft, setDraft] = useState(initialBody);
   const [view, setView] = useState<View>("page");
   const [editorKey, setEditorKey] = useState(0);
@@ -49,7 +52,10 @@ export function DocPanel({ item, doc, areas, onClose }: {
   const editorRef = useRef<Editor | null>(null);
   const focusEditorOnReady = useRef(false);
   const today = useToday();
+  const nowMs = useNow();
   const mark = getTaskMark(item, today);
+  const running = sessionsOf(sessions, item.id).find((session) => session.endedAt === undefined);
+  const worked = workedMs(sessions, item.id, nowMs);
   const progress = checklistProgress(draft);
   const remaining = checklistLeft(progress);
   const area = areas.find((candidate) => candidate.id === item.areaId);
@@ -188,9 +194,18 @@ export function DocPanel({ item, doc, areas, onClose }: {
     try {
       await flush();
       await completeTask(item, today);
-      setCompletionError("");
+      setStatusError("");
     } catch (e) {
-      setCompletionError(e instanceof Error ? e.message : "Couldn't complete task");
+      setStatusError(e instanceof Error ? e.message : "Couldn't complete task");
+    }
+  }
+
+  async function updateWork(action: () => Promise<void>, fallback: string) {
+    try {
+      await action();
+      setStatusError("");
+    } catch (e) {
+      setStatusError(e instanceof Error ? e.message : fallback);
     }
   }
 
@@ -419,37 +434,74 @@ export function DocPanel({ item, doc, areas, onClose }: {
             <span className="prop-label">Status</span>
             <div className="prop-value prop-status">
               <StatusMark item={item} today={today} />
-              <span>{mark === "done" ? "Done" : mark === "today" ? "Planned for today" : "Not planned"}</span>
-              {/* Marking done for today is only offered when planned for today. */}
-              {mark === "open" && (
+              {running ? (
                 <>
+                  <span>Working · {formatDuration(worked)}</span>
+                  <button
+                    className="prop-button"
+                    type="button"
+                    onClick={() => void updateWork(() => pauseTask(item.id), "Couldn't pause task")}
+                  >
+                    Pause
+                  </button>
+                  <button
+                    className="prop-button"
+                    type="button"
+                    disabled={remaining > 0}
+                    onClick={() => void markDone()}
+                  >
+                    Finish
+                  </button>
+                  {isStale(running, nowMs) && (
+                    <p className="warn-line">
+                      Running for {formatDuration(nowMs - Date.parse(running.startedAt))}. Forgot to pause?
+                    </p>
+                  )}
+                </>
+              ) : mark === "open" ? (
+                <>
+                  <span>Not planned</span>
                   <button className="prop-button" type="button" onClick={() => void planItem(item, today)}>
                     Do today
                   </button>
                   <PastDone item={item} today={today} />
                 </>
+              ) : mark === "today" ? (
+                <>
+                  <span>Planned for today</span>
+                  <button
+                    className="prop-button"
+                    type="button"
+                    onClick={() => void updateWork(
+                      () => startTask(item), "Couldn't start task"
+                    )}
+                  >
+                    {worked > 0 ? "Resume" : "Start"}
+                  </button>
+                  <button
+                    className="prop-button"
+                    type="button"
+                    disabled={remaining > 0}
+                    onClick={() => void markDone()}
+                  >
+                    Mark done
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span>Done</span>
+                  <button className="prop-button" type="button" onClick={() => void uncheckItem(item)}>
+                    Reopen
+                  </button>
+                </>
               )}
-              {mark === "today" && (
-                <button
-                  className="prop-button"
-                  type="button"
-                  disabled={remaining > 0}
-                  onClick={() => void markDone()}
-                >
-                  Mark done
-                </button>
-              )}
-              {mark === "done" && (
-                <button className="prop-button" type="button" onClick={() => void uncheckItem(item)}>
-                  Reopen
-                </button>
-              )}
+              {!running && mark !== "open" && worked > 0 && <span>Worked {formatDuration(worked)}</span>}
               {remaining > 0 && (
                 <p className="prop-hint">
                   Finish the checklist first ({progress.done} of {progress.total} done)
                 </p>
               )}
-              {completionError && <p className="error">{completionError}</p>}
+              {statusError && <p className="error">{statusError}</p>}
             </div>
           </div>
         </div>

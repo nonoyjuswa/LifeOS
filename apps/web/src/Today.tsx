@@ -6,18 +6,21 @@ import {
 import { useSnapshot } from "./useSnapshot";
 import { useToday } from "./useToday";
 import {
-  completeTask, uncheckItem, tickRecurrence, untickRecurrence, planItem, drop,
+  completeTask, uncheckItem, tickRecurrence, untickRecurrence, planItem, drop, startTask, pauseTask,
 } from "./actions";
 import { PastDone } from "./PastDone";
 import { ProgressBar } from "./ProgressBar";
+import { formatDuration, getInProgress, isStale, workedMs } from "@lifeos/core";
+import { useNow } from "./useNow";
 
 function Row({
-  entry, date, done, progress, onError,
+  entry, date, done, progress, worked, onError,
 }: {
   entry: TodayEntry;
   date: string;
   done: boolean;
   progress?: ChecklistProgress;
+  worked: number;
   onError: (message: string) => void;
 }) {
   async function toggle() {
@@ -37,6 +40,15 @@ function Row({
     }
   }
   const remaining = entry.kind === "item" ? checklistLeft(progress) : 0;
+  async function start() {
+    if (!entry.item) return;
+    try {
+      await startTask(entry.item);
+      onError("");
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Couldn't start task");
+    }
+  }
   return (
     <li className={done ? "row done" : "row"}>
       <label>
@@ -51,11 +63,19 @@ function Row({
         />
         {entry.time && <span className="time">{entry.time}</span>}
         <div className="row-body">
-          <span className="label">{entry.text}</span>
+          <span className="label">{entry.text}{done && worked > 0 ? ` · ${formatDuration(worked)}` : ""}</span>
           <ProgressBar done={progress?.done ?? 0} total={progress?.total ?? 0} />
         </div>
         {entry.kind === "recurrence" && <span className="tag">repeats</span>}
       </label>
+      {!done && entry.kind === "item" && entry.item && (
+        <div className="row-actions">
+          {worked > 0 && <span className="paused-badge">paused · {formatDuration(worked)}</span>}
+          <button type="button" onClick={() => void start()}>
+            {worked > 0 ? "Resume" : "Start"}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -63,10 +83,13 @@ function Row({
 export function Today({ onPlan }: { onPlan: (date: string) => void }) {
   const date = useToday();
   const snap = useSnapshot();
+  const nowMs = useNow();
   const [error, setError] = useState("");
   if (!snap) return <p className="empty">Loading…</p>;
 
   const progress = getChecklistProgress(snap.docs);
+  const inProgress = getInProgress(snap.items, snap.sessions);
+  const runningIds = new Set(inProgress.map(({ item }) => item.id));
   const view = getToday({
     date,
     items: snap.items,
@@ -78,11 +101,51 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
     weekday: "long", month: "long", day: "numeric",
   });
   const nothingAtAll = view.todo.length === 0 && view.done.length === 0;
+  const todo = view.todo.filter((entry) => entry.kind !== "item" || !runningIds.has(entry.id));
 
   return (
     <section>
       <h2>{pretty}</h2>
       {error && <p className="error">{error}</p>}
+
+      {inProgress.length > 0 && (
+        <div className="block">
+          <h3>In progress</h3>
+          <ul className="list">
+            {inProgress.map(({ item, session }) => {
+              const itemProgress = progress.get(item.id);
+              const remaining = checklistLeft(itemProgress);
+              const worked = workedMs(snap.sessions, item.id, nowMs);
+              const elapsed = nowMs - Date.parse(session.startedAt);
+              return (
+                <li key={item.id} className="card">
+                  <div className="text">{item.text}</div>
+                  <div className="meta">Working · {formatDuration(worked)}</div>
+                  <ProgressBar done={itemProgress?.done ?? 0} total={itemProgress?.total ?? 0} label />
+                  {isStale(session, nowMs) && (
+                    <div className="warn-line">Running for {formatDuration(elapsed)}. Forgot to pause?</div>
+                  )}
+                  <div className="actions">
+                    <button type="button" onClick={() => void pauseTask(item.id).then(() => setError("")).catch((cause) =>
+                      setError(cause instanceof Error ? cause.message : "Couldn't pause task")
+                    )}>Pause</button>
+                    <button
+                      type="button"
+                      disabled={remaining > 0}
+                      title={remaining > 0
+                        ? `Finish the checklist first (${itemProgress?.done ?? 0} of ${itemProgress?.total ?? 0} done)`
+                        : undefined}
+                      onClick={() => void completeTask(item, date).then(() => setError("")).catch((cause) =>
+                        setError(cause instanceof Error ? cause.message : "Couldn't complete task")
+                      )}
+                    >Finish</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {view.needsPlanning && (
         <div className="banner">
@@ -125,15 +188,16 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
         </div>
       )}
 
-      {view.todo.length > 0 && (
+      {todo.length > 0 && (
         <ul className="list">
-          {view.todo.map((e) => (
+          {todo.map((e) => (
             <Row
               key={`${e.kind}:${e.id}`}
               entry={e}
               date={date}
               done={false}
               progress={e.item ? progress.get(e.item.id) : undefined}
+              worked={e.item ? workedMs(snap.sessions, e.item.id, nowMs) : 0}
               onError={setError}
             />
           ))}
@@ -157,6 +221,7 @@ export function Today({ onPlan }: { onPlan: (date: string) => void }) {
                 date={date}
                 done
                 progress={e.item ? progress.get(e.item.id) : undefined}
+                worked={e.item ? workedMs(snap.sessions, e.item.id, nowMs) : 0}
                 onError={setError}
               />
             ))}

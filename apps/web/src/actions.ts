@@ -4,7 +4,7 @@ import {
   createRecurrence, deleteRecurrence, createDoneItem, logicalDate, toLocalWallClock,
   DEFAULT_DAY_STARTS_AT, createArea, renameArea, recolorArea, archiveArea, restoreArea, reorderAreas, moveArea, type Area,
   createAreaTask, setItemDue, setItemDueTime, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
-  saveDoc, deleteDoc, docIdFor, checklistLeft, checklistProgress, pauseWork,
+  saveDoc, deleteDoc, docIdFor, checklistLeft, checklistProgress, pauseWork, startWork,
   renameItem, setItemPriority,
   type Item, type Recurrence, type ISODate, type ISOTime, type NewRecurrence, type Concern, type TaskDoc, type Priority,
 } from "@lifeos/core";
@@ -26,6 +26,18 @@ export async function completeTask(item: Item, on: ISODate): Promise<void> {
   const closed = pauseWork(mine, item.id, now());
   if (closed.length) await store.putMany("sessions", closed);
   await store.put("items", completeItem(item, now(), on));
+}
+export async function startTask(item: Item): Promise<void> {
+  const dayStart = await store.getSetting("dayStartsAt", DEFAULT_DAY_STARTS_AT);
+  const on = logicalDate(toLocalWallClock(new Date()), dayStart);
+  const all = await db.sessions.toArray();
+  const changes = startWork(all, item.id, now(), on);
+  if (changes.length) await store.putMany("sessions", changes);
+}
+export async function pauseTask(itemId: string): Promise<void> {
+  const mine = await db.sessions.where("itemId").equals(itemId).toArray();
+  const closed = pauseWork(mine, itemId, now());
+  if (closed.length) await store.putMany("sessions", closed);
 }
 export const uncheckItem = (item: Item) =>
   store.put("items", uncompleteItem(item, now()));
