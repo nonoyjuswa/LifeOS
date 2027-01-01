@@ -73,6 +73,8 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `Area.tsx`: Areas tab (manage areas)
 - `AreaPage.tsx`: one area's tasks
 - `Backup.tsx`: export and import
+- `Sync.tsx`: Google sign-in and app-data Drive connectivity check
+- `googleAuth.ts`: in-memory Google Identity Services token model
 
 ### web: components and hooks
 - `Capture.tsx`: capture box

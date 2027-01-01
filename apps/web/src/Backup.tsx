@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { exportBackup, importBackup } from "@lifeos/storage";
 import { store } from "./store";
 import { useLive } from "./useLive";
+import { Sync } from "./Sync";
 
 export function Backup() {
   const lastBackup = useLive<string | undefined>(
@@ -53,6 +54,8 @@ export function Backup() {
   return (
     <section>
       <h2>Backup</h2>
+
+      <Sync />
 
       <div className="card">
         <h4>Export</h4>

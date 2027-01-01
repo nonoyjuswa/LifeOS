@@ -28,6 +28,7 @@ jobs:
       - run: npm run build -w @lifeos/web
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
