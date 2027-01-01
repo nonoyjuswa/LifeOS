@@ -150,11 +150,16 @@ function initialize(clientId: string): void {
   });
 }
 
-export async function connect(): Promise<string> {
+export function connect(): Promise<string> {
   if (isOffline()) throw new Error("You're offline. Google sign-in is unavailable.");
-  await load();
-  if (!tokenClient) throw new Error("Google sign-in isn't ready.");
+  if (tokenClient) return requestAccessToken();
+  return load().then(() => {
+    if (!tokenClient) throw new Error("Google sign-in isn't ready.");
+    return requestAccessToken();
+  });
+}
 
+function requestAccessToken(): Promise<string> {
   return new Promise((resolve, reject) => {
     const timeout = window.setTimeout(() => {
       pendingRequest = undefined;
