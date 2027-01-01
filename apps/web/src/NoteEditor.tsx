@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import TaskItem from "@tiptap/extension-task-item";
@@ -17,8 +17,9 @@ const extensions = [
   Placeholder.configure({ placeholder: "Start writing…" }),
 ];
 
-export function NoteEditor({ markdown, onChange, onReady }: {
+export function NoteEditor({ markdown, dirty = false, onChange, onReady }: {
   markdown: string;
+  dirty?: boolean;
   onChange: (md: string) => void;
   onReady?: (editor: Editor) => void;
 }) {
@@ -31,6 +32,13 @@ export function NoteEditor({ markdown, onChange, onReady }: {
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getMarkdown()),
     onCreate: ({ editor: currentEditor }) => onReady?.(currentEditor),
   });
+
+  useEffect(() => {
+    if (!editor || dirty) return;
+    if (editor.getMarkdown() !== markdown) {
+      editor.commands.setContent(markdown, { contentType: "markdown" });
+    }
+  }, [editor, markdown, dirty]);
 
   return <EditorContent editor={editor} className="note-editor" />;
 }

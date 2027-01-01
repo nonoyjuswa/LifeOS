@@ -76,6 +76,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `Sync.tsx`: Google sign-in and app-data Drive connectivity check
 - `googleAuth.ts`: in-memory Google Identity Services token model
 - `driveRemote.ts`: Drive appDataFolder REST transport
+- `autoSync.ts`: automatic Drive sync scheduling and tap-to-sync state
 
 ### web: components and hooks
 - `Capture.tsx`: capture box

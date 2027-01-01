@@ -1,4 +1,4 @@
-import type { SyncEvent } from "@lifeos/core";
+import { compareHlc, createItem, type SyncEvent } from "@lifeos/core";
 import type { Store } from "./store";
 
 export interface Remote {
@@ -38,12 +38,68 @@ function parseEvents(text: string): SyncEvent[] {
   return value;
 }
 
+async function createNoteConflictCopies(
+  store: Store,
+  remoteEvents: SyncEvent[],
+  sentSeq: number,
+  thisDevice: string,
+  initialized: boolean
+): Promise<void> {
+  if (!initialized) return;
+  const devices = new Set([thisDevice, ...remoteEvents.map((event) => event.device)]);
+  const copyOwner = [...devices].sort()[0];
+  if (copyOwner !== thisDevice) return;
+
+  const localEvents = await store.localEvents(sentSeq);
+  const localBodies = new Map<string, SyncEvent>();
+  for (const event of localEvents) {
+    if (event.entity !== "docs" || typeof event.fields.body !== "string") continue;
+    const previous = localBodies.get(event.entityId);
+    if (!previous || compareHlc(event.hlc, previous.hlc) > 0) localBodies.set(event.entityId, event);
+  }
+
+  const remoteBodies = new Map<string, SyncEvent>();
+  for (const event of remoteEvents) {
+    if (event.entity !== "docs" || typeof event.fields.body !== "string") continue;
+    const previous = remoteBodies.get(event.entityId);
+    if (!previous || compareHlc(event.hlc, previous.hlc) > 0) remoteBodies.set(event.entityId, event);
+  }
+
+  for (const [docId, localEvent] of localBodies) {
+    const remoteEvent = remoteBodies.get(docId);
+    if (!remoteEvent) continue;
+    const localText = localEvent.fields.body as string;
+    const remoteText = remoteEvent.fields.body as string;
+    if (localText === remoteText) continue;
+
+    const key = `noteConflict:${docId}:${localEvent.hlc}:${remoteEvent.hlc}`;
+    if (await store.getSetting(key, false)) continue;
+
+    const loser = compareHlc(localEvent.hlc, remoteEvent.hlc) >= 0 ? remoteText : localText;
+    const localDoc = await store.get("docs", docId);
+    const itemId = localDoc?.itemId
+      ?? (typeof remoteEvent.fields.itemId === "string" ? remoteEvent.fields.itemId : docId);
+    const task = await store.get("items", itemId);
+    const title = task?.text || itemId;
+    const stamp = new Date().toISOString();
+    const copy = createItem(`Conflict copy: ${title}`, "app", stamp);
+    await store.put("items", { ...copy, notes: loser });
+    await store.setSetting(key, true);
+  }
+}
+
 export async function syncWithRemote(store: Store, remote: Remote): Promise<SyncResult> {
   await store.backfill();
 
   const thisDevice = await store.deviceId();
+  const sentSeqKey = `syncSentSeq:${thisDevice}`;
+  const initializedKey = `syncInitialized:${thisDevice}`;
+  const sentSeq = await store.getSetting<number>(sentSeqKey, 0);
+  const initialized = await store.getSetting<boolean>(initializedKey, false);
   const result: SyncResult = { received: 0, sent: 0, damaged: [], errors: [] };
   const names = await remote.list();
+  const remoteEvents: SyncEvent[] = [];
+  const cursors = await store.getCursors();
 
   for (const name of names) {
     const match = /^events-(.+)\.json$/.exec(name);
@@ -51,6 +107,9 @@ export async function syncWithRemote(store: Store, remote: Remote): Promise<Sync
 
     try {
       const events = parseEvents(await remote.read(name));
+      remoteEvents.push(...events.filter((event) =>
+        event.seq > (cursors[event.device] ?? 0)
+      ));
       result.received += await store.applyRemote(events);
     } catch (error) {
       result.damaged.push(name);
@@ -60,8 +119,13 @@ export async function syncWithRemote(store: Store, remote: Remote): Promise<Sync
     }
   }
 
+  await createNoteConflictCopies(store, remoteEvents, sentSeq, thisDevice, initialized);
+
   const sentEvents = await store.localEvents();
   await remote.write(`events-${thisDevice}.json`, JSON.stringify(sentEvents, null, 2));
+  const latestSentSeq = sentEvents.length > 0 ? sentEvents[sentEvents.length - 1]!.seq : sentSeq;
+  await store.setSetting(sentSeqKey, latestSentSeq);
+  await store.setSetting(initializedKey, true);
   result.sent = sentEvents.length;
   return result;
 }

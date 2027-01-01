@@ -61,6 +61,22 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
   const area = areas.find((candidate) => candidate.id === item.areaId);
 
   useEffect(() => {
+    const remoteBody = doc?.body ?? "";
+    if (latest.current === lastSaved.current && remoteBody !== draft) {
+      setDraft(remoteBody);
+      latest.current = remoteBody;
+      lastSaved.current = remoteBody;
+      setEditorKey((key) => key + 1);
+    }
+
+    if (latestTitle.current === lastSavedTitle.current && item.text !== title) {
+      setTitle(item.text);
+      latestTitle.current = item.text;
+      lastSavedTitle.current = item.text;
+    }
+  }, [doc?.body, item.text]);
+
+  useEffect(() => {
     const input = titleRef.current;
     if (!input) return;
     input.style.height = "auto";
@@ -527,6 +543,7 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
             <NoteEditor
               key={editorKey}
               markdown={draft}
+              dirty={latest.current !== lastSaved.current}
               onChange={update}
               onReady={(editor) => {
                 editorRef.current = editor;

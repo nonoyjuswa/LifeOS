@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
+import type { TaskDoc } from "@lifeos/core";
 import { openDatabase, type LifeOSDB } from "./db";
 import { Store } from "./store";
 import { syncWithRemote, type Remote } from "./transport";
@@ -125,5 +126,68 @@ describe("syncWithRemote", () => {
     expect(result.damaged).toContain("events-broken.json");
     expect(result.errors).toHaveLength(1);
     expect(remote.files.has("events-phone.json")).toBe(true);
+  });
+
+  it("creates a note conflict copy once", async () => {
+    const remote = new MemoryRemote();
+    const a = await device("phone");
+    const b = await device("laptop");
+    const doc: TaskDoc = {
+      id: "doc:item-note", itemId: "item-note", body: "base",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    };
+    await a.store.put("docs", doc);
+    await a.store.put("items", {
+      id: "item-note", text: "Project note", status: "active", source: "app",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    });
+
+    await syncWithRemote(a.store, remote);
+    await syncWithRemote(b.store, remote);
+    await syncWithRemote(a.store, remote);
+
+    a.time.ms += 1000;
+    b.time.ms += 2000;
+    await a.store.put("docs", { ...doc, body: "phone edit", updatedAt: a.iso() });
+    await b.store.put("docs", { ...doc, body: "laptop edit", updatedAt: b.iso() });
+
+    await syncWithRemote(a.store, remote);
+    await syncWithRemote(b.store, remote);
+    await syncWithRemote(b.store, remote);
+
+    const copies = (await b.store.snapshot()).items.filter((item) =>
+      item.text.startsWith("Conflict copy: Project note")
+    );
+    expect(copies).toHaveLength(1);
+  });
+
+  it("does not create a note conflict copy for edits on one side", async () => {
+    const remote = new MemoryRemote();
+    const a = await device("phone");
+    const b = await device("laptop");
+    const doc: TaskDoc = {
+      id: "doc:item-one-side", itemId: "item-one-side", body: "base",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    };
+    await a.store.put("docs", doc);
+    await a.store.put("items", {
+      id: "item-one-side", text: "One side", status: "active", source: "app",
+      createdAt: a.iso(), updatedAt: a.iso(),
+    });
+    await syncWithRemote(a.store, remote);
+    await syncWithRemote(b.store, remote);
+    await syncWithRemote(a.store, remote);
+
+    b.time.ms += 1000;
+    await b.store.put("docs", { ...doc, body: "only laptop edit", updatedAt: b.iso() });
+    await syncWithRemote(b.store, remote);
+    await syncWithRemote(a.store, remote);
+
+    for (const deviceStore of [a.store, b.store]) {
+      const copies = (await deviceStore.snapshot()).items.filter((item) =>
+        item.text.startsWith("Conflict copy:")
+      );
+      expect(copies).toHaveLength(0);
+    }
   });
 });

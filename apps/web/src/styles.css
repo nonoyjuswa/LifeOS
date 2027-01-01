@@ -18,6 +18,9 @@ body {
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 main.wide { max-width: none; padding: 16px 24px; }
 h1 { font-size: 1.3rem; margin: 8px 0 16px; }
+.app-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.app-header h1 { margin: 8px 0 16px; }
+.tap-sync { background: var(--line); padding: 5px 9px; font-size: 0.75rem; }
 h2 { font-size: 1rem; margin: 24px 0 8px; }
 .count { color: var(--muted); font-weight: normal; margin-left: 6px; }
 

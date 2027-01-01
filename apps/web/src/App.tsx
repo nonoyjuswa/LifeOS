@@ -10,6 +10,7 @@ import { History } from "./History";
 import { Backup } from "./Backup";
 import { Areas } from "./Area";
 import { TaskPanelProvider } from "./TaskPanel";
+import { startAutoSync, subscribeAutoSync, tapToSync } from "./autoSync";
 
 type Tab = "dashboard" | "today" | "plan" | "inbox" | "history" | "areas" | "backup";
 const TABS: { id: Tab; label: string }[] = [
@@ -27,10 +28,15 @@ export default function App() {
   const [planDate, setPlanDate] = useState<string | null>(null);
   const [openArea, setOpenArea] = useState<{ areaId: string; itemId?: string } | null>(null);
   const [update, setUpdate] = useState(false);
+  const [showTapToSync, setShowTapToSync] = useState(false);
   useEffect(() => {
     const on = () => setUpdate(true);
     window.addEventListener("lifeos-update", on);
     return () => window.removeEventListener("lifeos-update", on);
+  }, []);
+  useEffect(() => {
+    startAutoSync();
+    return subscribeAutoSync((next) => setShowTapToSync(next.needsTap));
   }, []);
 
   return (
@@ -42,7 +48,14 @@ export default function App() {
             <button onClick={() => void updateSW(true)}>Reload</button>
           </div>
         )}
-        <h1>LifeOS</h1>
+        <div className="app-header">
+          <h1>LifeOS</h1>
+          {showTapToSync && (
+            <button type="button" className="tap-sync" onClick={() => void tapToSync()}>
+              Tap to sync
+            </button>
+          )}
+        </div>
         <Capture />
 
         <nav className="tabs">

@@ -6,7 +6,7 @@ interface GoogleTokenResponse {
 }
 
 interface GoogleTokenClient {
-  requestAccessToken(options?: { prompt?: "consent" | "" }): void;
+  requestAccessToken(options?: { prompt?: "consent" | ""; hint?: string }): void;
 }
 
 interface GoogleTokenClientConfig {
@@ -39,6 +39,47 @@ let loadPromise: Promise<void> | undefined;
 let tokenClient: GoogleTokenClient | undefined;
 let accessToken: string | undefined;
 let expiresAt = 0;
+const TOKEN_KEY = "lifeos.google.accessToken";
+const EXPIRY_KEY = "lifeos.google.expiresAt";
+const ACCOUNT_KEY = "lifeos.google.account";
+
+function readString(key: string): string | undefined {
+  try {
+    return localStorage.getItem(key) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeString(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The app remains usable without browser storage.
+  }
+}
+
+function removeString(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // The app remains usable without browser storage.
+  }
+}
+
+const storedToken = readString(TOKEN_KEY);
+const storedExpiry = Number(readString(EXPIRY_KEY) || "0");
+if (storedToken && storedExpiry > Date.now()) {
+  accessToken = storedToken;
+  expiresAt = storedExpiry;
+} else if (storedToken || storedExpiry) {
+  removeString(TOKEN_KEY);
+  removeString(EXPIRY_KEY);
+}
+
+function savedAccount(): string | undefined {
+  return readString(ACCOUNT_KEY);
+}
 let pendingRequest:
   | {
       resolve: (token: string) => void;
@@ -112,10 +153,9 @@ function initialize(clientId: string): void {
       if (!pendingRequest) return;
 
       const request = pendingRequest;
-      pendingRequest = undefined;
-      window.clearTimeout(request.timeout);
-
       if (response.error) {
+        pendingRequest = undefined;
+        window.clearTimeout(request.timeout);
         if (response.error === "popup_closed" || response.error === "popup_closed_by_user") {
           request.reject(new Error("Google sign-in window was closed."));
         } else if (response.error === "access_denied") {
@@ -127,13 +167,48 @@ function initialize(clientId: string): void {
       }
 
       if (!response.access_token) {
+        pendingRequest = undefined;
+        window.clearTimeout(request.timeout);
         request.reject(new Error("Google sign-in didn't return an access token."));
         return;
       }
 
-      accessToken = response.access_token;
-      expiresAt = Date.now() + (response.expires_in ?? 3600) * 1000;
-      request.resolve(accessToken);
+      void (async () => {
+        try {
+          const about = await fetch(
+            "https://www.googleapis.com/drive/v3/about?fields=user",
+            { headers: { Authorization: `Bearer ${response.access_token}` } }
+          );
+          if (about.status === 401) {
+            clearToken();
+            throw new Error("Google Drive authorization expired. Connect again.");
+          }
+          if (!about.ok) throw new Error("Couldn't verify the Google account.");
+          const data = await about.json() as { user?: { emailAddress?: string } };
+          const email = data.user?.emailAddress?.trim();
+          if (!email) throw new Error("Couldn't determine the Google account.");
+
+          const previous = savedAccount();
+          if (previous && previous !== email) {
+            clearToken();
+            window.google?.accounts.oauth2.revoke(response.access_token!);
+            throw new Error("This Google account differs from the saved account. Disconnect first.");
+          }
+
+          accessToken = response.access_token!;
+          expiresAt = Date.now() + (response.expires_in ?? 3600) * 1000;
+          writeString(TOKEN_KEY, accessToken);
+          writeString(EXPIRY_KEY, String(expiresAt));
+          writeString(ACCOUNT_KEY, email);
+          pendingRequest = undefined;
+          window.clearTimeout(request.timeout);
+          request.resolve(accessToken);
+        } catch (error) {
+          pendingRequest = undefined;
+          window.clearTimeout(request.timeout);
+          request.reject(error instanceof Error ? error : new Error("Google sign-in failed."));
+        }
+      })();
     },
     error_callback: (error) => {
       if (!pendingRequest) return;
@@ -167,14 +242,17 @@ function requestAccessToken(): Promise<string> {
     }, 60_000);
 
     pendingRequest = { resolve, reject, timeout };
-    tokenClient?.requestAccessToken({ prompt: "consent" });
+    const hint = savedAccount();
+    tokenClient?.requestAccessToken(
+      hint ? { prompt: "", hint } : { prompt: "consent" }
+    );
   });
 }
 
 export function disconnect(): void {
   const token = accessToken;
-  accessToken = undefined;
-  expiresAt = 0;
+  clearToken();
+  removeString(ACCOUNT_KEY);
   pendingRequest = undefined;
   if (token && window.google?.accounts.oauth2) {
     window.google.accounts.oauth2.revoke(token);
@@ -184,9 +262,15 @@ export function disconnect(): void {
 export function getToken(): string | undefined {
   if (!accessToken) return undefined;
   if (Date.now() >= expiresAt) {
-    accessToken = undefined;
-    expiresAt = 0;
+    clearToken();
     return undefined;
   }
   return accessToken;
+}
+
+export function clearToken(): void {
+  accessToken = undefined;
+  expiresAt = 0;
+  removeString(TOKEN_KEY);
+  removeString(EXPIRY_KEY);
 }

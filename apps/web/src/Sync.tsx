@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { connect, disconnect, getToken, load } from "./googleAuth";
 import { createDriveRemote } from "./driveRemote";
 import { store } from "./store";
-import { exportBackup, syncWithRemote } from "@lifeos/storage";
-import { downloadText } from "./download";
+import { runSyncCore } from "./autoSync";
 
 type SyncStatus = "loading" | "ready" | "connected" | "error";
 
@@ -90,36 +89,10 @@ export function Sync() {
         await connect();
       }
       if (!getToken()) throw new Error("Google sign-in expired. Connect again.");
-
-      const firstBackupDone = await store.getSetting("driveFirstSyncBackupDone", false);
-      if (!firstBackupDone) {
-        try {
-          const stamp = new Date().toISOString();
-          const backup = await exportBackup(store, stamp);
-          downloadText(
-            `lifeos-pre-sync-backup-${stamp.slice(0, 10)}.json`,
-            JSON.stringify(backup, null, 2),
-            "application/json"
-          );
-        } catch (error) {
-          throw new Error(
-            error instanceof Error
-              ? `Couldn't create the safety backup: ${error.message}`
-              : "Couldn't create the safety backup."
-          );
-        }
-        await store.setSetting("driveFirstSyncBackupDone", true);
-      }
-
-      const result = await syncWithRemote(store, createDriveRemote());
-      const stamp = new Date().toISOString();
-      await store.setSetting("driveLastSyncAt", stamp);
-      await store.setSetting("driveLastSyncReceived", result.received);
-      await store.setSetting("driveLastSyncSent", result.sent);
-      await store.setSetting("driveConnected", true);
+      const result = await runSyncCore();
       setStatus("connected");
       setConnected(true);
-      setLastSync(stamp);
+      setLastSync(result.lastSync);
       setReceived(result.received);
       setSent(result.sent);
       setMessage(result.errors.length > 0 ? result.errors.join("\n") : "Synced");

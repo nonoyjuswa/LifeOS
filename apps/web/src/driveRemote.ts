@@ -1,5 +1,5 @@
 import type { Remote } from "@lifeos/storage";
-import { getToken } from "./googleAuth";
+import { clearToken, getToken } from "./googleAuth";
 
 type DriveFile = { id: string; name: string };
 
@@ -29,6 +29,7 @@ async function authorizedFetch(url: string, init: RequestInit = {}): Promise<Res
   }
 
   if (response.status === 401) {
+    clearToken();
     throw new Error("Google Drive authorization expired. Connect again.");
   }
   if (!response.ok) {
