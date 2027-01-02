@@ -77,6 +77,23 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tabs { display: flex; gap: 4px; margin: 20px 0 8px; border-bottom: 1px solid var(--line); }
 .tab { background: transparent; color: var(--muted); border-radius: 6px 6px 0 0; padding: 10px 16px; }
 .tab.on { color: var(--text); background: var(--panel); border-bottom: 2px solid var(--accent); }
+.graph-tab[hidden] { display: none; }
+.graph-screen { width: 100%; }
+.graph-controls { display: flex; align-items: center; gap: 16px; min-height: 42px; margin: 8px 0; }
+.graph-controls label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 0.85rem; }
+.graph-controls input { accent-color: var(--accent); }
+.graph-selection { flex: 1; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.graph-canvas-wrap { position: relative; width: 100%; height: min(72vh, 760px); min-height: 420px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.graph-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.graph-canvas:active { cursor: grabbing; }
+.graph-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); pointer-events: none; }
+.graph-controls button.secondary { background: var(--line); }
+@media (max-width: 620px) {
+  .graph-controls { gap: 8px; }
+  .graph-controls label { font-size: 0.75rem; }
+  .graph-controls button { padding: 7px 10px; white-space: nowrap; }
+  .graph-canvas-wrap { height: 64vh; min-height: 340px; }
+}
 
 h3 { font-size: 0.9rem; color: var(--muted); margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
 h4 { font-size: 0.85rem; margin: 14px 0 6px; }
