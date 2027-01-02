@@ -1,9 +1,15 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { saveCaptureLines } from "./actions";
 
-export function Capture() {
-  const [text, setText] = useState("");
-  const [saved, setSaved] = useState("");
+export function Capture({
+  text, onTextChange, saved, onSavedChange, autoFocus = false,
+}: {
+  text: string;
+  onTextChange: (value: string) => void;
+  saved: string;
+  onSavedChange: (value: string) => void;
+  autoFocus?: boolean;
+}) {
   const box = useRef<HTMLTextAreaElement>(null);
 
   async function save(alreadyDone: boolean) {
@@ -16,9 +22,9 @@ export function Capture() {
       return; // keep the text in the box so nothing is lost
     }
     if (!count) return;
-    setText("");
-    setSaved(alreadyDone ? `Logged ${count} as done ✓` : `Saved ${count} to Inbox ✓`);
-    setTimeout(() => setSaved(""), 1200);
+    onTextChange("");
+    onSavedChange(alreadyDone ? `Logged ${count} as done ✓` : `Saved ${count} to Inbox ✓`);
+    setTimeout(() => onSavedChange(""), 1200);
     box.current?.focus();
   }
 
@@ -26,11 +32,11 @@ export function Capture() {
     <section className="capture">
       <textarea
         ref={box}
-        autoFocus
+        autoFocus={autoFocus}
         rows={3}
         placeholder="What's on your mind?"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onTextChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();

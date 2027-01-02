@@ -65,10 +65,11 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `store.ts`: database instance, startup migrations
 - `actions.ts`: every user action that writes data
 - `styles.css`: all styles
+- `scene.css`: responsive Dashboard scenes and scoped glass-panel styles
 - `pwa.ts`, `vite-env.d.ts`: service worker, types
 
 ### web: screens
-- `Dashboard.tsx`: greeting, stats, area boxes, resizable layout
+- `Dashboard.tsx`: time-aware scene, today's tasks, greeting, stats, area boxes, resizable layout
 - `Today.tsx`: in progress, leftovers, today's list
 - `Plan.tsx`: plan a day
 - `Inbox.tsx`: untriaged items, open tasks from their text

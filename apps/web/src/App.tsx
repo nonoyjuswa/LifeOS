@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { updateSW } from "./pwa";
 import { Capture } from "./Capture";
 import { Today } from "./Today";
@@ -11,6 +11,8 @@ import { Backup } from "./Backup";
 import { Areas } from "./Area";
 import { Graph } from "./Graph";
 import { Shelf } from "./Shelf";
+import { sceneTimeAt } from "./Dashboard";
+import type { SceneTime } from "./Dashboard";
 import { TaskPanelProvider } from "./TaskPanel";
 import { startAutoSync, subscribeAutoSync, tapToSync } from "./autoSync";
 
@@ -29,8 +31,21 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("dashboard");
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  const [captureText, setCaptureText] = useState("");
+  const [captureSaved, setCaptureSaved] = useState("");
+  const captureSeenRef = useRef(false);
   const [planDate, setPlanDate] = useState<string | null>(null);
   const [openArea, setOpenArea] = useState<{ areaId: string; itemId?: string } | null>(null);
+  const [plainDashboard, setPlainDashboard] = useState(() => {
+    try {
+      return window.localStorage.getItem("lifeos.dashboardPlainLook") === "true";
+    } catch (error) {
+      console.error("Couldn't read the Dashboard look preference", error);
+      return false;
+    }
+  });
+  const [scenePreview, setScenePreview] = useState<SceneTime | "auto">("auto");
   const [update, setUpdate] = useState(false);
   const [showTapToSync, setShowTapToSync] = useState(false);
   useEffect(() => {
@@ -42,10 +57,43 @@ export default function App() {
     startAutoSync();
     return subscribeAutoSync((next) => setShowTapToSync(next.needsTap));
   }, []);
+  useEffect(() => {
+    captureSeenRef.current = true;
+  }, []);
+
+  function changePlainDashboard(plain: boolean) {
+    setPlainDashboard(plain);
+    try {
+      window.localStorage.setItem("lifeos.dashboardPlainLook", String(plain));
+    } catch (error) {
+      console.error("Couldn't save the Dashboard look preference", error);
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== "dashboard" || plainDashboard || scenePreview !== "auto") return;
+    const refresh = () => {
+      if (!document.hidden) setClockNow(Date.now());
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [tab, plainDashboard, scenePreview]);
+
+  const sceneTime = scenePreview === "auto" ? sceneTimeAt(clockNow) : scenePreview;
+  const sceneEnabled = tab === "dashboard" && !plainDashboard && !openArea;
+  const mainClass = [
+    tab === "dashboard" || tab === "graph" || tab === "shelf" ? "wide" : "",
+    sceneEnabled ? `dashboard-mode scene-time-${sceneTime}` : "",
+  ].filter(Boolean).join(" ");
 
   return (
     <TaskPanelProvider>
-      <main className={tab === "dashboard" || tab === "graph" || tab === "shelf" ? "wide" : ""}>
+      <main className={mainClass}>
         {update && (
           <div className="banner">
             <p>A new version is ready.</p>
@@ -60,7 +108,15 @@ export default function App() {
             </button>
           )}
         </div>
-        <Capture />
+        {(tab !== "dashboard" || plainDashboard || openArea) && (
+          <Capture
+            text={captureText}
+            onTextChange={setCaptureText}
+            saved={captureSaved}
+            onSavedChange={setCaptureSaved}
+            autoFocus={!captureSeenRef.current && (tab !== "dashboard" || plainDashboard)}
+          />
+        )}
 
         <nav className="tabs">
           {TABS.map((t) => (
@@ -85,7 +141,20 @@ export default function App() {
               highlightId={openArea.itemId}
               onBack={() => setOpenArea(null)}
             />
-          ) : <Dashboard onOpenArea={(areaId, itemId) => setOpenArea({ areaId, itemId })} />
+          ) : (
+            <Dashboard
+              onOpenArea={(areaId, itemId) => setOpenArea({ areaId, itemId })}
+              plainLook={plainDashboard}
+              onPlainLookChange={changePlainDashboard}
+              sceneTime={sceneTime}
+              scenePreview={scenePreview}
+              onScenePreview={setScenePreview}
+              captureText={captureText}
+              onCaptureTextChange={setCaptureText}
+              captureSaved={captureSaved}
+              onCaptureSavedChange={setCaptureSaved}
+            />
+          )
         )}
         {tab === "today" && (
           <Today onPlan={(d) => { setPlanDate(d); setTab("plan"); }} />
