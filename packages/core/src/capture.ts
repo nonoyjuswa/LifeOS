@@ -1,6 +1,13 @@
 import type { ISODate, Item, Timestamp } from "./types";
 import { completeItem } from "./completion";
 
+/** Splits a capture box into non-empty lines, removing a leading list marker. */
+export function splitCaptureLines(text: string): string[] {
+  return text.split(/\r?\n/)
+    .map((line) => line.trim().replace(/^(?:[-*•]|\[\s\])(?:[ \t]+|$)/, "").trim())
+    .filter(Boolean);
+}
+
 /** Builds a new inbox item. Text is the only thing you ever have to provide. */
 export function createItem(
   text: string,

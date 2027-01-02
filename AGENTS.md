@@ -36,6 +36,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `planning.ts`: plan view, item edits (schedule, deadline, priority, order)
 - `completion.ts`: logical date, ticking and unticking
 - `capture.ts`: new inbox, done and area items
+- `links.ts`: task link extraction, backlinks and label updates
 - `recurrence.ts`: create and delete repeating things (test: `reccurrence.test.ts`)
 - `history.ts`: date helpers, daily log, habit grid and streaks
 - `area.ts`: areas, overview boxes, urgency sort, old category migration
@@ -68,7 +69,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `Dashboard.tsx`: greeting, stats, area boxes, resizable layout
 - `Today.tsx`: in progress, leftovers, today's list
 - `Plan.tsx`: plan a day
-- `Inbox.tsx`: untriaged items
+- `Inbox.tsx`: untriaged items, open tasks from their text
 - `History.tsx`: calendar of finished work
 - `Area.tsx`: Areas tab (manage areas)
 - `AreaPage.tsx`: one area's tasks
@@ -82,7 +83,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `Capture.tsx`: capture box
 - `TaskPanel.tsx`: task drawer and its context
 - `DocPanel.tsx`: task properties, notes, work controls
-- `NoteEditor.tsx`: Tiptap markdown editor
+- `NoteEditor.tsx`: Tiptap markdown editor, task-link picker and navigation
 - `SectionHintsExtension.ts`, `sectionHints.ts`: hints under note headings
 - `MonthCalendar.tsx`, `WeekView.tsx`: dashboard calendar
 - `Concerns.tsx`, `Repeating.tsx`, `ArchivedTasks.tsx`: panel sections

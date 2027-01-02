@@ -59,6 +59,15 @@ button:disabled { opacity: 0.4; cursor: default; }
   margin-bottom: 8px;
 }
 .inbox .text { white-space: pre-wrap; word-break: break-word; }
+.inbox-item-text {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+}
 .inbox .meta { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
 .inbox .actions { display: flex; gap: 8px; margin-top: 10px; }
 .inbox .actions button { background: var(--line); padding: 6px 12px; font-size: 0.85rem; }
@@ -490,6 +499,7 @@ button.secondary { background: var(--line); }
 .doc-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .doc-templates p { flex-basis: 100%; margin: 0; color: var(--muted); }
 .doc-templates button { background: var(--line); padding: 6px 12px; font-size: 0.85rem; }
+.note-editor-shell { position: relative; flex: 1; min-height: 0; }
 .note-editor { width: 100%; flex: 1; min-height: 0; overflow: auto; }
 .note-editor .ProseMirror {
   width: 100%;
@@ -514,6 +524,43 @@ button.secondary { background: var(--line); }
 .note-editor pre { padding: 10px; overflow-x: auto; }
 .note-editor pre code { padding: 0; }
 .note-editor a { color: #58a6ff; }
+.note-editor a[data-unavailable]::after { content: " (unavailable)"; color: var(--muted); font-size: 0.85em; }
+.task-link-picker {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 24px));
+  max-height: 280px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0008;
+}
+.task-link-picker input {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+.task-link-picker button {
+  padding: 9px;
+  text-align: left;
+  background: transparent;
+}
+.task-link-picker button[aria-selected="true"],
+.task-link-picker button:hover { background: var(--line); }
+.task-link-picker p { margin: 8px; color: var(--muted); }
+.doc-backlinks { margin-top: 20px; border-top: 1px solid var(--line); }
+.doc-backlinks ul { margin: 0; padding: 0; list-style: none; }
+.doc-backlinks button { padding: 5px 0; background: transparent; color: #58a6ff; text-align: left; }
+.doc-backlinks p { color: var(--muted); }
 .note-editor hr { border: 0; border-top: 1px solid var(--line); }
 .note-editor ul[data-type="taskList"] { list-style: none; padding: 0; margin: 0.25em 0; }
 .note-editor ul[data-type="taskList"] > li[data-checked] { display: flex; align-items: flex-start; gap: 8px; }

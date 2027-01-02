@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { store } from "./store";
-import { logDone } from "./actions";
+import { saveCaptureLines } from "./actions";
 
 export function Capture() {
   const [text, setText] = useState("");
@@ -9,15 +8,16 @@ export function Capture() {
 
   async function save(alreadyDone: boolean) {
     if (!text.trim()) return;
+    let count: number;
     try {
-      if (alreadyDone) await logDone(text);
-      else await store.capture(text, "quick");
+      count = await saveCaptureLines(text, alreadyDone);
     } catch (e) {
       console.error(e);
       return; // keep the text in the box so nothing is lost
     }
+    if (!count) return;
     setText("");
-    setSaved(alreadyDone ? "Logged as done ✓" : "Saved to Inbox ✓");
+    setSaved(alreadyDone ? `Logged ${count} as done ✓` : `Saved ${count} to Inbox ✓`);
     setTimeout(() => setSaved(""), 1200);
     box.current?.focus();
   }

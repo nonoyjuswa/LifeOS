@@ -4,12 +4,14 @@ import { db } from "./store";
 import { useLive } from "./useLive";
 import { useToday } from "./useToday";
 import { useSnapshot } from "./useSnapshot";
+import { useTaskPanel } from "./TaskPanel";
 import { AreaPicker } from "./AreaPicker";
 import { completeTask, planItem, drop } from "./actions";
 
 export function Inbox() {
   const [error, setError] = useState("");
   const today = useToday();
+  const { openTask } = useTaskPanel();
   const areas = useSnapshot()?.areas ?? [];
   const items = useLive(async () => {
     const rows = await db.items
@@ -35,7 +37,14 @@ export function Inbox() {
       <ul className="inbox">
         {items.map((item) => (
           <li key={item.id}>
-            <div className="text">{item.text}</div>
+            <button
+              className="inbox-item-text"
+              type="button"
+              data-task-trigger
+              onClick={() => openTask(item.id)}
+            >
+              {item.text}
+            </button>
             <div className="meta">
               {new Date(item.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
             </div>

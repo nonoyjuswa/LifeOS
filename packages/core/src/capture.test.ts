@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { createItem, createDoneItem, createAreaTask } from "./capture";
+import { createItem, createDoneItem, createAreaTask, splitCaptureLines } from "./capture";
+
+describe("splitCaptureLines", () => {
+  it("creates one trimmed item per non-empty line and strips leading list markers", () => {
+    expect(splitCaptureLines(" First \n- Second\n* Third\n• Fourth\n[ ] Fifth\n- \n[ ] \n-plain\n\n"))
+      .toEqual(["First", "Second", "Third", "Fourth", "Fifth", "-plain"]);
+  });
+});
 
 describe("createItem", () => {
   it("creates an untriaged inbox item from text alone", () => {

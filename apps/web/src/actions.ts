@@ -6,6 +6,7 @@ import {
   createAreaTask, setItemDue, setItemDueTime, setItemDeadline, createConcern, resolveConcern, reopenConcern, deleteConcern,
   saveDoc, deleteDoc, docIdFor, checklistLeft, checklistProgress, pauseWork, startWork,
   renameItem, setItemPriority,
+  createItem, extractLinkedIds, relabelTaskLinks, splitCaptureLines,
   type Item, type Recurrence, type ISODate, type ISOTime, type NewRecurrence, type Concern, type TaskDoc, type Priority,
 } from "@lifeos/core";
 import { db, store } from "./store";
@@ -72,7 +73,17 @@ export const changeArea = (item: Item, areaId: string) =>
 export async function renameTask(itemId: string, text: string): Promise<void> {
   const fresh = await store.get("items", itemId);
   if (!fresh) return;
-  await store.put("items", renameItem(fresh, text, now()));
+  const timestamp = now();
+  await store.put("items", renameItem(fresh, text, timestamp));
+  const linkedDocs = (await db.docs.toArray()).filter((doc) =>
+    !doc.deletedAt && extractLinkedIds(doc.body).includes(itemId)
+  );
+  const updatedDocs = linkedDocs.map((doc) => ({
+    ...doc,
+    body: relabelTaskLinks(doc.body, itemId, text.trim()),
+    updatedAt: timestamp,
+  }));
+  if (updatedDocs.length) await store.putMany("docs", updatedDocs);
 }
 export async function changePriority(itemId: string, priority: Priority | undefined): Promise<void> {
   const fresh = await store.get("items", itemId);
@@ -101,6 +112,22 @@ export async function logDone(text: string) {
   const dayStart = await store.getSetting("dayStartsAt", DEFAULT_DAY_STARTS_AT);
   const on = logicalDate(toLocalWallClock(new Date()), dayStart);
   await store.put("items", createDoneItem(text, "quick", now(), on));
+}
+
+export async function saveCaptureLines(text: string, alreadyDone: boolean): Promise<number> {
+  const lines = splitCaptureLines(text);
+  if (!lines.length) return 0;
+
+  const timestamp = now();
+  const records = alreadyDone
+    ? await (async () => {
+      const dayStart = await store.getSetting("dayStartsAt", DEFAULT_DAY_STARTS_AT);
+      const on = logicalDate(toLocalWallClock(new Date()), dayStart);
+      return lines.map((line) => createDoneItem(line, "quick", timestamp, on));
+    })()
+    : lines.map((line) => createItem(line, "quick", timestamp));
+  await store.putMany("items", records);
+  return records.length;
 }
 
 // ---- Areas ----

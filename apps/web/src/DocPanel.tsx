@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Editor } from "@tiptap/core";
 import {
   checklistLeft, checklistProgress, DOC_TEMPLATES, docFile, formatDuration, getTaskMark,
-  isStale, sessionsOf, workedMs,
+  findBacklinks, isStale, sessionsOf, workedMs,
   type Area, type Item, type Priority, type TaskDoc, type WorkSession,
 } from "@lifeos/core";
 import {
@@ -19,15 +19,18 @@ import { ProgressBar } from "./ProgressBar";
 import { StatusMark } from "./StatusMark";
 import { useToday } from "./useToday";
 import { useNow } from "./useNow";
+import { useTaskPanel } from "./TaskPanel";
 
 type View = "page" | "source";
 type SaveStatus = "" | "Saving…" | "Saved" | "Couldn't save";
 
-export function DocPanel({ item, doc, areas, sessions, onClose }: {
+export function DocPanel({ item, doc, areas, sessions, items, docs, onClose }: {
   item: Item;
   doc: TaskDoc | undefined;
   areas: Area[];
   sessions: WorkSession[];
+  items: Item[];
+  docs: TaskDoc[];
   onClose: () => void;
 }) {
   const initialBody = doc?.body ?? "";
@@ -53,12 +56,14 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
   const focusEditorOnReady = useRef(false);
   const today = useToday();
   const nowMs = useNow();
+  const { openTask } = useTaskPanel();
   const mark = getTaskMark(item, today);
   const running = sessionsOf(sessions, item.id).find((session) => session.endedAt === undefined);
   const worked = workedMs(sessions, item.id, nowMs);
   const progress = checklistProgress(draft);
   const remaining = checklistLeft(progress);
   const area = areas.find((candidate) => candidate.id === item.areaId);
+  const backlinks = useMemo(() => findBacklinks(item.id, docs, items), [item.id, docs, items]);
 
   useEffect(() => {
     const remoteBody = doc?.body ?? "";
@@ -164,6 +169,12 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
   async function closePanel() {
     await flush();
     onClose();
+  }
+
+  async function openLinkedTask(id: string) {
+    await flush();
+    if (latest.current !== lastSaved.current || latestTitle.current.trim() !== lastSavedTitle.current) return;
+    openTask(id);
   }
 
   async function deleteNotes() {
@@ -544,7 +555,10 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
               key={editorKey}
               markdown={draft}
               dirty={latest.current !== lastSaved.current}
+              itemId={item.id}
+              items={items}
               onChange={update}
+              onOpenTask={(id) => void openLinkedTask(id)}
               onReady={(editor) => {
                 editorRef.current = editor;
                 if (focusEditorOnReady.current) {
@@ -555,6 +569,18 @@ export function DocPanel({ item, doc, areas, sessions, onClose }: {
             />
           )
         )}
+        <div className="doc-backlinks">
+          <h3>Linked from</h3>
+          {backlinks.length ? (
+            <ul>
+              {backlinks.map((source) => (
+                <li key={source.id}>
+                  <button type="button" onClick={() => void openLinkedTask(source.id)}>{source.text}</button>
+                </li>
+              ))}
+            </ul>
+          ) : <p>No links yet.</p>}
+        </div>
       </div>
     </div>
   );
