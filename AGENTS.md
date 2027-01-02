@@ -46,6 +46,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `concerns.ts`: open and answered questions
 - `quotes.ts`: dashboard quotes
 - `graph.ts`: live graph nodes and edges from areas, items and note links
+- `shelf.ts`: completed-task shelf grouping and stable book dimensions
 - `events.ts`: sync events, per-field merge, cursors
 - `hlc.ts`: hybrid logical clock
 - `backup.ts`: backup format, validation, import plan
@@ -73,6 +74,7 @@ Offline-first planner PWA. TypeScript, React, Vite, Dexie (IndexedDB), npm works
 - `Inbox.tsx`: untriaged items, open tasks from their text
 - `History.tsx`: calendar of finished work
 - `Graph.tsx`: live, interactive canvas graph of areas, tasks and note links
+- `Shelf.tsx`: finished tasks displayed as a filtered bookshelf by year and month
 - `Area.tsx`: Areas tab (manage areas)
 - `AreaPage.tsx`: one area's tasks
 - `Backup.tsx`: export and import
